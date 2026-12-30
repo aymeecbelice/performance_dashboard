@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KA Agora D0</title>
+<!--
+  Dashboard KA · Agora (D0) · v0.2
+  - Usa SOMENTE campos que existem hoje na base D0_Real_Time:
+    stat_date, hh, city_name, shop_id, shop_name, brand_name, bd_user_name,
+    segmentation, status_online, shop_online_duration_min, order_cnt.
+  - Arquivo autocontido (sem bibliotecas externas): abre sem internet/VPN.
+  - Dados: generateDummyData() (FICTÍCIOS) até receber window.DASH_DATA
+    no formato de knowledge_base/06_contrato_de_dados.md (seção B "Agora (D0)").
+-->
+<style>
+:root{
+  color-scheme: light;
+  --brand:#FFD400; --brand-soft:#FFF4B8; --brand-wash:rgba(255,212,0,.26);
+  --page:#F5F4EF; --surface:#FFFFFF; --surface-2:#FAF9F5; --hover:rgba(17,17,17,.035);
+  --ink:#111111; --ink-2:#4d4c48; --muted:#8a8880;
+  --grid:#ECEAE3; --axis:#CFCDC4; --border:rgba(17,17,17,.09);
+  --line:#111111; --cmp:#a3a199;
+  --good:#0ca30c; --good-text:#00731f; --warn:#fab219; --crit:#d03b3b; --crit-text:#b42f2f;
+  --good-wash:rgba(12,163,12,.09); --warn-wash:rgba(250,178,25,.16); --crit-wash:rgba(208,59,59,.09);
+  --hm0:#EDEBE4; --hm1:#F6C9C4; --hm2:#E88A80; --hm3:#D03B3B; --hmx:#FAF9F5;
+  --shadow:0 1px 2px rgba(17,17,17,.04),0 4px 16px rgba(17,17,17,.04);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --brand-soft:#3a3310; --brand-wash:rgba(255,212,0,.16);
+    --page:#0d0d0d; --surface:#1a1a19; --surface-2:#202020; --hover:rgba(255,255,255,.05);
+    --ink:#f0efec; --ink-2:#c3c2b7; --muted:#8f8d86;
+    --grid:#2c2c2a; --axis:#3e3e3b; --border:rgba(255,255,255,.09);
+    --line:#FFD400; --cmp:#6f6e68;
+    --good-text:#2ec22e; --crit-text:#ef7272;
+    --good-wash:rgba(12,163,12,.16); --warn-wash:rgba(250,178,25,.14); --crit-wash:rgba(208,59,59,.18);
+    --hm0:#2c2c2a; --hm1:#5a2a27; --hm2:#9a3a34; --hm3:#e05252; --hmx:#1f1f1e;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --brand-soft:#3a3310; --brand-wash:rgba(255,212,0,.16);
+  --page:#0d0d0d; --surface:#1a1a19; --surface-2:#202020; --hover:rgba(255,255,255,.05);
+  --ink:#f0efec; --ink-2:#c3c2b7; --muted:#8f8d86;
+  --grid:#2c2c2a; --axis:#3e3e3b; --border:rgba(255,255,255,.09);
+  --line:#FFD400; --cmp:#6f6e68;
+  --good-text:#2ec22e; --crit-text:#ef7272;
+  --good-wash:rgba(12,163,12,.16); --warn-wash:rgba(250,178,25,.14); --crit-wash:rgba(208,59,59,.18);
+  --hm0:#2c2c2a; --hm1:#5a2a27; --hm2:#9a3a34; --hm3:#e05252; --hmx:#1f1f1e;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1480px;margin:0 auto;padding:0 28px}
+@media (max-width:640px){.wrap{padding:0 16px}}
+
+/* Header 99Food (igual à Visão Geral) */
+.hero{background:#111;color:#fff}
+.hero .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding-top:16px;padding-bottom:16px}
+.logo{width:46px;height:46px;border-radius:11px;background:var(--brand);color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;flex:none}
+.logo b{font-size:19px;font-weight:900;letter-spacing:-.04em}
+.logo span{font-size:10px;font-weight:800;letter-spacing:.02em;margin-top:1px}
+.hero .eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+.hero h1{margin:1px 0 0;font-size:22px;font-weight:750;letter-spacing:-.015em}
+.hero .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.ver{background:rgba(255,255,255,.1);color:#fff}
+.pill.dummy{background:var(--brand);color:#111}
+.pill.live{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18);white-space:normal}
+.pill.live i{width:8px;height:8px;border-radius:50%;background:var(--brand);display:inline-block;flex:none}
+.hero .btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:6px 11px;cursor:pointer;font-size:12.5px}
+.hero .btn:hover{background:rgba(255,255,255,.16)}
+.stripe{height:5px;background:var(--brand)}
+.tabsbar{background:var(--surface);border-bottom:1px solid var(--border)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a,nav.tabs span{padding:13px 14px 11px;font-size:13.5px;white-space:nowrap;border-bottom:3px solid transparent;text-decoration:none;color:var(--ink-2)}
+nav.tabs a:hover{color:var(--ink);background:var(--hover)}
+nav.tabs .active{color:var(--ink);font-weight:700;border-bottom-color:var(--brand)}
+nav.tabs .soon{color:var(--muted);cursor:not-allowed}
+
+/* Filtros */
+.filters{margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 12px;align-items:end}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:650;min-width:0}
+.filters select,.filters input{appearance:none;width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:8px 10px;font-size:13px;color:var(--ink)}
+.filters select{background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23898781' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;padding-right:28px;cursor:pointer}
+.filters select:focus-visible,.filters input:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.filters .on{border-color:var(--ink);background-color:var(--brand-soft)}
+.filters label.day input{background:var(--brand);border-color:var(--brand);color:#111;font-weight:700}
+.filters .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12.5px;color:var(--ink-2);border-top:1px solid var(--grid);padding-top:10px;margin-top:2px}
+.chipf{display:inline-flex;align-items:center;gap:6px;background:var(--brand-soft);border-radius:999px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600;color:var(--ink)}
+.chipf button{border:0;background:rgba(17,17,17,.08);border-radius:50%;width:18px;height:18px;cursor:pointer;line-height:1;font-size:11px}
+.linkbtn{border:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;font-weight:600;font-size:12.5px}
+.linkbtn:disabled{color:var(--muted);text-decoration:none;cursor:default}
+.notice{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;color:var(--ink-2);background:var(--brand-soft);border-radius:10px;padding:8px 12px}
+.notice b{color:var(--ink)}
+
+/* Seções */
+section.block{margin-top:28px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:12px}
+.sec-head h2{font-size:17px;font-weight:750;margin:0;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.sec-head h2::before{content:"";width:6px;height:18px;border-radius:3px;background:var(--brand);flex:none}
+.sec-head .q{color:var(--muted);font-size:13px}
+.tag-idea{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--surface);padding:2px 8px;border-radius:999px}
+.grid{display:grid;gap:14px}
+.g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1180px){.g-3{grid-template-columns:1fr}}
+@media (max-width:900px){.g-2{grid-template-columns:1fr}}
+
+/* Destaques */
+.insights{margin-top:20px;background:#111;color:#fff;border-radius:var(--radius);padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:14px 22px;align-items:start}
+.insights .hd{display:flex;flex-direction:column;gap:2px;min-width:0}
+.insights .hd small{color:var(--brand);font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+.insights .hd strong{font-size:18px;font-weight:750}
+.insights ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;min-width:0}
+.insights li{background:rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;color:#e9e9e6;display:flex;gap:10px}
+.insights li .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--brand);color:#111}
+.insights li .ic.bad{background:#ef7272;color:#111}
+.insights li b{color:#fff}
+@media (max-width:760px){.insights{grid-template-columns:1fr}}
+:root[data-theme="dark"] .insights{background:var(--surface-2);border:1px solid rgba(255,212,0,.35)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .insights{background:var(--surface-2);border:1px solid rgba(255,212,0,.35)}}
+
+/* Cards de KPI */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--brand);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px 13px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile.alert{border-top-color:var(--crit);background:linear-gradient(var(--crit-wash),var(--crit-wash)),var(--surface)}
+.tile.est{border-top-style:dashed}
+.tile .lbl{font-size:12.5px;color:var(--ink-2);font-weight:600;display:flex;align-items:center;gap:6px}
+.tile .val{font-size:27px;font-weight:780;letter-spacing:-.025em;line-height:1.15;margin-top:4px}
+.tile.alert .val{color:var(--crit-text)}
+.tile .sub{font-size:12px;color:var(--muted)}
+.tile .sub b{color:var(--ink-2);font-weight:650}
+.tile .tags{margin-top:6px}
+.badge{display:inline-flex;font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px;border:1px dashed var(--axis);color:var(--ink-2)}
+.info{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--axis);color:var(--muted);font-size:9.5px;font-weight:800;cursor:help;flex:none;font-style:normal}
+.delta{font-weight:700;white-space:nowrap}
+.delta.good{color:var(--good-text)} .delta.bad{color:var(--crit-text)} .delta.flat{color:var(--ink-2)}
+
+/* Cards de gráfico */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;min-width:0}
+.card-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.card-head h3{font-size:14px;font-weight:700;margin:0;display:flex;align-items:center;gap:6px}
+.card-head .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.card-head .sub b{color:var(--ink)}
+.card-head .actions{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:12.5px;color:var(--ink-2)}
+.card-head .actions label{display:flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink-2);margin:2px 0 10px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend .hollow{width:9px;height:9px;border-radius:50%;border:2px solid var(--line);background:var(--surface);vertical-align:-1px}
+.chart{width:100%;position:relative}
+.chart svg{display:block;width:100%;overflow:visible}
+.foot{font-size:11.5px;color:var(--muted);margin-top:8px}
+.hm-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-2);margin:4px 0 10px}
+.hm-legend span{display:inline-flex;align-items:center;gap:6px}
+.hm-legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+
+/* Tabelas */
+.tbl-wrap{overflow-x:auto}
+.scroll-y{max-height:620px;overflow-y:auto}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+table.t th{font-weight:650;font-size:12px;color:var(--ink-2);text-align:right;padding:9px 10px;border-bottom:1px solid var(--axis);white-space:nowrap;background:var(--surface);user-select:none;position:sticky;top:0;z-index:1}
+table.t th.sortable{cursor:pointer}
+table.t th.sortable:hover{color:var(--ink)}
+table.t td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t tbody tr.clickable{cursor:pointer}
+table.t tbody tr:hover td{background:var(--hover)}
+table.t tr.total td{font-weight:750;background:var(--brand-soft)}
+table.t tr.lvl0 td{font-weight:650}
+table.t tr.lvl1 td:first-child{padding-left:32px}
+table.t tr.lvl1 td{color:var(--ink-2)}
+.nm small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.tog{display:inline-grid;place-items:center;width:16px;height:16px;margin-right:6px;color:var(--muted);font-size:10px;transition:transform .12s}
+.tog.open{transform:rotate(90deg)}
+.cell-alert{color:var(--crit-text);font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;padding:1px 8px;border-radius:999px}
+.chip.on{color:var(--good-text);background:var(--good-wash)}
+.chip.off{color:var(--crit-text);background:var(--crit-wash)}
+.chip.na{color:var(--muted);background:var(--surface-2)}
+.small{font-size:11.5px;color:var(--muted);font-weight:400}
+.segbar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px}
+.segbar .nm{width:84px;color:var(--ink-2)}
+.segbar .track{flex:1;height:14px;background:var(--grid);border-radius:4px;overflow:hidden}
+.segbar .fill{display:block;height:100%;background:var(--cmp);border-radius:0 4px 4px 0}
+.segbar.ka .fill{background:var(--line)}
+.segbar.ka .nm{color:var(--ink);font-weight:700}
+.segbar .v{min-width:150px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Tooltip & rodapé */
+#tt{position:fixed;z-index:50;pointer-events:none;background:#111;color:#fff;border-radius:9px;padding:9px 11px;font-size:12px;line-height:1.5;max-width:320px;opacity:0;transition:opacity .08s;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+#tt .tt-h{font-weight:750;margin-bottom:3px;color:var(--brand)}
+#tt .row{display:flex;gap:12px;justify-content:space-between}
+#tt .row span:last-child{font-variant-numeric:tabular-nums;font-weight:650}
+#tt .key{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#tt .mut{color:#bdbdb8}
+details.defs{margin:32px 0 48px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px}
+details.defs summary{cursor:pointer;font-weight:700}
+details.defs dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 18px;font-size:12.5px;margin:14px 0 0}
+details.defs dt{font-weight:650}
+details.defs dd{margin:0;color:var(--ink-2)}
+@media (max-width:640px){details.defs dl{grid-template-columns:1fr}}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="logo" aria-hidden="true"><b>99</b><span>Food</span></div>
+    <div>
+      <div class="eyebrow">KA Performance Tracker</div>
+      <h1>Agora (D0)</h1>
+    </div>
+    <span class="pill ver">v0.2</span>
+    <span class="pill dummy" id="dummyBadge" hidden>Dados fictícios</span>
+    <span class="spacer"></span>
+    <span class="pill live" id="liveInfo"></span>
+    <button class="btn" id="themeBtn">Tema: auto</button>
+  </div>
+</header>
+<div class="stripe"></div>
+<div class="tabsbar">
+  <div class="wrap">
+    <nav class="tabs" aria-label="Abas da dashboard">
+      <a href="visao_geral_brasil.html#brasil">Visão Brasil</a>
+      <a href="visao_geral_brasil.html#gerencia">Gerência</a>
+      <a href="visao_geral_brasil.html#grupo">Grupo / Marca</a>
+      <a href="visao_geral_brasil.html#cancelamentos">Cancelamentos</a>
+      <span class="active" aria-current="page">Agora (D0)</span>
+      <a href="#" id="ssLink">Self-Service ↗</a>
+    </nav>
+    <script>/* Self-Service: mesmo link configurado em visao_geral_brasil.html (CFG.SELF_SERVICE_URL) */
+      (function(){var url='';var a=document.getElementById('ssLink');if(url){a.href=url;a.target='_blank';a.rel='noopener'}else a.onclick=function(e){e.preventDefault();alert('Link do Self-Service do Data E ainda não configurado.')}})();</script>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="filters" id="filters"></div>
+  <div class="notice" id="notice"></div>
+
+  <div class="insights" id="insights"></div>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2 id="nowTitle">Agora</h2>
+      <span class="q">O que está acontecendo hoje e onde agir antes do fim do dia?</span>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>Ao longo do dia</h2>
+      <span class="q">Hora a hora, hoje vs mesmo dia da semana passada</span>
+    </div>
+    <div class="legend" id="hourLegend"></div>
+    <div class="grid g-3" id="hourly"></div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>Por cidade</h2>
+      <span class="q">Onde estão os gaps? Clique na cidade para filtrar · substitui "KPIs por cidade"</span>
+    </div>
+    <div class="card"><div class="tbl-wrap scroll-y" id="cityTable"></div></div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>Quem está com menos lojas online que na semana passada?</h2>
+      <span class="tag-idea">nova ideia</span>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><h3>Lojas online por hora vs semana passada, por marca <i class="info" data-tip="Cada célula = lojas online da marca naquela hora hoje ÷ lojas online na mesma hora do mesmo dia da semana passada. Mostra quem abriu tarde, fechou cedo ou caiu no pico.">i</i></h3>
+        <div class="sub">15 marcas com mais pedidos na semana passada · clique na marca para filtrar</div></div>
+      </div>
+      <div class="hm-legend" id="hmLegend"></div>
+      <div class="chart" id="heatmap"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>Detalhe por marca e loja</h2>
+      <span class="q">Substitui "KPIs Marcas" e "KPIs Shop ID"</span>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><h3>Marca → Loja</h3><div class="sub">Clique na marca para abrir as lojas · ordenado por pedidos perdidos (≈)</div></div>
+        <div class="actions">
+          <label><input type="checkbox" id="onlyGap" checked> Só onde há loja que caiu</label>
+          <button class="linkbtn" id="expandAll">Abrir tudo</button>
+          <button class="linkbtn" id="collapseAll">Fechar tudo</button>
+        </div>
+      </div>
+      <div class="tbl-wrap scroll-y" id="mainTable"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>Segmentação</h2>
+      <span class="q">Participação de cada segmento nos pedidos · responde só ao filtro de Cidade</span>
+    </div>
+    <div class="grid g-2">
+      <div class="card">
+        <div class="card-head"><div><h3>Share de pedidos por segmento</h3><div class="sub" id="shareSub"></div></div></div>
+        <div id="segShare"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Pedidos por dia e segmento</h3><div class="sub">Últimos 8 dias · dia completo (hoje: parcial) · substitui "Orders por segmentação"</div></div></div>
+        <div class="tbl-wrap" id="segDaily"></div>
+      </div>
+    </div>
+  </section>
+
+  <details class="defs">
+    <summary>Como os números são calculados</summary>
+    <dl id="defs"></dl>
+  </details>
+</main>
+
+<div id="tt" role="tooltip"></div>
+
+<!-- ===== PONTO DE INJEÇÃO DOS DADOS REAIS =====
+     Substitua esta linha por:  <script>window.DASH_DATA = { ...JSON... };</script>
+     (formato em knowledge_base/06_contrato_de_dados.md, seção B "Agora (D0)"). Sem isso, a página usa dados fictícios. -->
+
+<script>
+/* =====================================================================
+   0. DEFINIÇÕES (fonte: knowledge_base/02_dicionario_kpis.md, seção B)
+   ===================================================================== */
+const DEFS = {
+  orders:  'Soma de order_cnt de hoje até a última hora com dado. A variação compara só horas completas: hoje vs mesmo dia da semana passada, das 00h até a última hora fechada.',
+  onNow:   'Lojas com status_online = 1 na última hora com dado. Comparação: mesma hora do mesmo dia da semana passada.',
+  fell:    'Lojas que estavam online nesta mesma hora no mesmo dia da semana passada e não estão online agora (caíram ou não abriram).',
+  avg:     'Pedidos do dia ÷ lojas que ficaram online em algum momento hoje (mesma lógica de "Média pedidos / restaurante" do Data E, mas o total é recalculado, nunca soma de médias).',
+  hours:   'Soma de shop_online_duration_min ÷ 60 (horas de loja online hoje). Comparação até a mesma hora fechada.',
+  share:   'Pedidos dos segmentos KA ÷ pedidos de todos os segmentos, até a última hora fechada. Segmentos considerados KA: ',
+  lost:    'Estimativa: para cada loja e hora fechada em que ela estava online na semana passada e está offline hoje, soma os pedidos que ela fez naquela hora na semana passada.',
+  hm:      'Lojas online hoje ÷ lojas online na mesma hora da semana passada.'
+};
+
+/* =====================================================================
+   1. DADOS FICTÍCIOS (substituídos por window.DASH_DATA em produção)
+   ===================================================================== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+function generateDummyData(){
+  const rnd=mulberry32(1711), R=(a,b)=>a+rnd()*(b-a);
+  const wpick=it=>{const t=it.reduce((s,i)=>s+i[1],0);let r=rnd()*t;for(const i of it){if((r-=i[1])<=0)return i[0]}return it[0][0]};
+  const H=14, F=13; // carga às 14:20 → hora 14 parcial
+  const cities=[['SAO PAULO',30],['RIO DE JANEIRO',12],['GOIANIA',6],['BELO HORIZONTE',7],['CAMPINAS',5],['CURITIBA',5],['RECIFE',4],
+    ['PORTO ALEGRE',4],['FORTALEZA',4],['SOROCABA',2],['MACEIO',2],['JOAO PESSOA',2],['IPATINGA',1],['PETROLINA',1],['MACAPA',1],['SANTA MARIA',1],['POCOS DE CALDAS',1]];
+  const bds=['ana.prado','bruno.lima','carla.mendes','diego.faria','elisa.rocha','fabio.souza','gabriela.reis','heitor.melo'];
+  const brands=[ // [marca, segmento, nº de lojas, pedidos/dia por loja]
+    ['Brasa Burger','ka',80,70],['Brasa Grill','ka',40,55],['Sushi Maré','ka',60,60],['Poke Maré','ka',30,40],['Trigo Pizzaria','ka',70,65],['Forno Trigo','ka',35,50],
+    ['Raiz Saudável','ka',40,38],['Cacau Doceria','ka',45,30],['Lenha Churrasco','ka',30,52],['Massa Fina','ka',38,44],
+    ['Açaí Tropical','cka',60,34],['Dragão Wok','cka',40,36],['Taco Loco','cka',25,30],['Pão Dourado','cka',45,26],['Frango Real','cka',30,40],
+    ['Esquina Lanches','cka',35,28],['Vila Marmitas','cka',30,33],['Bowl Raiz','cka',25,24],['Café Cacau','cka',30,20],['Espeto Lenha','cka',25,30]
+  ];
+  const I=[1.2,.9,.6,.5,.4,.4,.4,.5,.6,.7,.9,1.6,2.6,2.3,1.5,1.0,.9,1.1,1.9,2.6,2.5,1.9,1.3,1.0]; // intensidade por hora
+  const Isum=I.reduce((a,b)=>a+b,0);
+  const shops=[];
+  brands.forEach(([b,seg,n,daily],bi)=>{
+    const bcs=cities.filter((c,i)=>i<3||rnd()<.5), cnt={}, bd=bds[bi%bds.length];
+    const shock = b==='Sushi Maré' ? .14 : b==='Taco Loco' ? .22 : 0; // marcas com problema hoje (história do dummy)
+    for(let i=0;i<Math.round(n*R(.8,1.2));i++){
+      const city=wpick(bcs); cnt[city]=(cnt[city]||0)+1;
+      const open=wpick([[0,6],[8,4],[10,30],[11,42],[12,10],[18,8]]), close=rnd()<.15&&open<12?15:(rnd()<.5?24:23), late=close===24&&rnd()<.5;
+      const sched=h=>open===0||(h>=open&&h<close)||(late&&h<2);
+      const rate=daily*R(.5,1.6)/Isum, isNew=rnd()<.02;
+      const w_on=[],w_ord=[],w_min=[];
+      for(let h=0;h<24;h++){const on=!isNew&&sched(h)&&rnd()>.01; const mins=on?(rnd()<.06?R(15,59):60):0;
+        w_on.push(on?1:0); w_min.push(+mins.toFixed(2)); w_ord.push(on?Math.round(rate*I[h]*R(.6,1.4)*mins/60):0)}
+      let mode='normal',k=0; const r=rnd();
+      if(r<.022+shock*.5) mode='never';
+      else if(r<.05+shock){mode='drop';const k0=Math.max(open+1,11);k=k0+Math.floor(rnd()*(H-k0+1))}
+      else if(r<.07){mode='late';k=open+1+Math.floor(rnd()*2)}
+      const dayF=R(.88,1.2), t_on=[],t_ord=[],t_min=[];
+      for(let h=0;h<=H;h++){
+        let on=sched(h);
+        if(mode==='never') on=false; if(mode==='drop'&&h>=k) on=false; if(mode==='late'&&h>=open&&h<k) on=false;
+        const mins = on? (h===H? 20*R(.9,1) : (rnd()<.06? R(15,59) : 60)) : 0;
+        t_on.push(on?1:0); t_min.push(+mins.toFixed(2));
+        t_ord.push(on?Math.round(rate*I[h]*dayF*R(.6,1.4)*mins/60):0);
+      }
+      const short=city.split(' ').map(w=>w[0]+w.slice(1).toLowerCase()).join(' ');
+      shops.push({shop_id:'5764608'+String(Math.floor(rnd()*1e12)).padStart(12,'0'), shop_name:`${b} ${short} ${String(cnt[city]).padStart(2,'0')}`,
+        brand_name:b, city_name:city, bd_user_name:bd, segmentation:seg, t_on, t_ord, t_min, w_on, w_ord, w_min});
+    }
+  });
+  // totais de TODOS os segmentos por cidade (para share e segmentação)
+  const segMult={'other sme':[.77,1.8],'sme-a':[.58,2.5],'sme-b':[.17,2.1]}; // proporções próximas do print atual da D0
+  const seg_city=[], dates=[], base=new Date(2026,10,17);
+  for(let d=7;d>=0;d--){const x=new Date(base);x.setDate(base.getDate()-d);dates.push(ymd(x))}
+  const dayF=[1,1.02,1.06,1.18,1.22,1.1,.97];
+  cities.forEach(([c])=>{
+    const ss=shops.filter(s=>s.city_name===c);
+    const agg=seg=>{const z=n=>Array(n).fill(0), o={t_ord:z(H+1),t_onl:z(H+1),w_ord:z(24),w_onl:z(24)};
+      ss.filter(s=>s.segmentation===seg).forEach(s=>{for(let h=0;h<=H;h++){o.t_ord[h]+=s.t_ord[h];o.t_onl[h]+=s.t_on[h]} for(let h=0;h<24;h++){o.w_ord[h]+=s.w_ord[h];o.w_onl[h]+=s.w_on[h]}});return o};
+    const ka=agg('ka'), cka=agg('cka');
+    seg_city.push({city_name:c,segmentation:'ka',...ka},{city_name:c,segmentation:'cka',...cka});
+    Object.entries(segMult).forEach(([seg,[m,per]])=>{
+      const f=m*R(.8,1.25);
+      const t_ord=ka.t_ord.map((v,h)=>Math.round((v+cka.t_ord[h])*f*R(.9,1.1))), w_ord=ka.w_ord.map((v,h)=>Math.round((v+cka.w_ord[h])*f*R(.9,1.1)));
+      seg_city.push({city_name:c,segmentation:seg,t_ord,w_ord,t_onl:t_ord.map(v=>Math.round(v/per*R(.9,1.1))),w_onl:w_ord.map(v=>Math.round(v/per*R(.9,1.1)))});
+    });
+  });
+  const daily=seg_city.map(r=>{const full=r.w_ord.reduce((a,b)=>a+b,0);
+    return {city_name:r.city_name,segmentation:r.segmentation,orders:dates.map((d,i)=> i===dates.length-1? r.t_ord.reduce((a,b)=>a+b,0) : i===0? full : Math.round(full*dayF[i]*R(.95,1.05)))}});
+  return {meta:{is_dummy:true, ref_date:'2026-11-17', compare_date:'2026-11-10', updated_at:'2026-11-17T14:20:00', last_hour:H, last_full_hour:F,
+    refresh_hours:2, shop_segments:['ka','cka'], ka_segments:['ka'], dates}, shops, seg_city, daily};
+}
+
+const DATA = window.DASH_DATA || generateDummyData();
+const META = DATA.meta, H = META.last_hour, F = META.last_full_hour;
+
+/* =====================================================================
+   2. PRÉ-CÁLCULO POR LOJA (uma vez)
+   ===================================================================== */
+const sum=(a,to)=>{let s=0;if(!a)return 0;const end=to==null?a.length-1:Math.min(to,a.length-1);for(let i=0;i<=end;i++)s+=a[i]||0;return s};
+DATA.shops.forEach(s=>{
+  s._onNow = s.t_on[H]?1:0;
+  s._onW   = s.w_on[H]?1:0;
+  s._onToday = s.t_on.some(v=>v)?1:0;
+  s._fell  = s._onW && !s._onNow ? 1:0;
+  s._ord   = sum(s.t_ord); s._ordF = sum(s.t_ord,F); s._ordWF = sum(s.w_ord,F);
+  s._min   = sum(s.t_min); s._minF = sum(s.t_min,F); s._minWF = sum(s.w_min,F);
+  let lost=0; for(let h=0;h<=F;h++) if(s.w_on[h]&&!s.t_on[h]) lost+=s.w_ord[h]||0; s._lost=lost;
+  let lastOn=-1; s.t_on.forEach((v,h)=>{if(v) lastOn=h}); s._lastOn=lastOn;
+  s._status = s._onNow? 'on' : s._fell? (s._onToday?'caiu':'nao_abriu') : 'fora';
+});
+/* Agregação: soma numeradores e denominadores; razões recalculadas (nunca soma/média de %) */
+function agg(list){
+  const a={n:list.length,ord:0,ordF:0,ordWF:0,onNow:0,onW:0,onToday:0,fell:0,min:0,minF:0,minWF:0,lost:0};
+  for(const s of list){a.ord+=s._ord;a.ordF+=s._ordF;a.ordWF+=s._ordWF;a.onNow+=s._onNow;a.onW+=s._onW;a.onToday+=s._onToday;a.fell+=s._fell;a.min+=s._min;a.minF+=s._minF;a.minWF+=s._minWF;a.lost+=s._lost}
+  a.dOrd = a.ordWF? a.ordF/a.ordWF-1 : NaN;
+  a.dOn  = a.onW? a.onNow/a.onW-1 : NaN;
+  a.avg  = a.onToday? a.ord/a.onToday : NaN;
+  a.dHrs = a.minWF? a.minF/a.minWF-1 : NaN;
+  return a;
+}
+function hourly(list){
+  const o={ord:Array(H+1).fill(0),onl:Array(H+1).fill(0),wOrd:Array(24).fill(0),wOnl:Array(24).fill(0)};
+  for(const s of list){for(let h=0;h<=H;h++){o.ord[h]+=s.t_ord[h]||0;o.onl[h]+=s.t_on[h]||0} for(let h=0;h<24;h++){o.wOrd[h]+=s.w_ord[h]||0;o.wOnl[h]+=s.w_on[h]||0}}
+  return o;
+}
+
+/* =====================================================================
+   3. FORMATAÇÃO
+   ===================================================================== */
+const nf0=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0}), nfC=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1});
+const fInt=n=>isFinite(n)?nf0.format(Math.round(n)):'–';
+const fC=n=>isFinite(n)?(Math.abs(n)<10000?fInt(n):nfC.format(n)):'–';
+const fPct=(x,d=1)=>isFinite(x)?(x*100).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%':'–';
+const fDec=(x,d=2)=>isFinite(x)?x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+function fDelta(x,{pp=false,upGood=true}={}){
+  if(!isFinite(x)) return '<span class="delta flat">–</span>';
+  const flat=Math.abs(x)<.0005, cls=flat?'flat':(x>0)===upGood?'good':'bad', ar=flat?'■':x>0?'▲':'▼';
+  const t=flat?(pp?'0,0 p.p.':'0,0%'):(x>0?'+':'−')+(pp?Math.abs(x*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+' p.p.':fPct(Math.abs(x)));
+  return `<span class="delta ${cls}">${ar} ${t}</span>`;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hh=h=>String(h).padStart(2,'0');
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+const parseD=s=>{const [y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const dLbl=s=>{const d=parseD(s);return `${WD[d.getDay()]} ${hh(d.getDate())}/${hh(d.getMonth()+1)}`};
+const cityNice=c=>String(c).toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+const cmpTxt=()=>`${dLbl(META.compare_date)} até ${hh(F+1)}h`;
+
+/* =====================================================================
+   4. TOOLTIP
+   ===================================================================== */
+const tt=document.getElementById('tt');
+function showTip(html,x,y){tt.innerHTML=html;tt.style.opacity=1;const r=tt.getBoundingClientRect();let L=x+14,T=y+14;
+  if(L+r.width>innerWidth-8)L=x-r.width-14;if(T+r.height>innerHeight-8)T=y-r.height-14;tt.style.left=Math.max(8,L)+'px';tt.style.top=Math.max(8,T)+'px'}
+function hideTip(){tt.style.opacity=0}
+document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(!el)return;const mv=ev=>showTip(esc(el.dataset.tip),ev.clientX,ev.clientY);mv(e);
+  el.addEventListener('mousemove',mv);el.addEventListener('mouseleave',()=>{hideTip();el.removeEventListener('mousemove',mv)},{once:true})});
+
+/* =====================================================================
+   5. FILTROS (só campos que existem na D0)
+   ===================================================================== */
+const FILTERS=[
+  {key:'city_name',label:'Cidade',fmt:cityNice},
+  {key:'brand_name',label:'Marca'},
+  {key:'bd_user_name',label:'BD'},
+  {key:'segmentation',label:'Segmento'}
+];
+const state={f:{},q:'',expanded:new Set(),sort:{key:'lost',dir:-1},csort:{key:'ord',dir:-1},onlyGap:true};
+function applyFilters(except){
+  const q=state.q.trim().toLowerCase();
+  return DATA.shops.filter(s=>FILTERS.every(f=>f.key===except||state.f[f.key]==null||String(s[f.key])===state.f[f.key]) &&
+    (!q || String(s.shop_id).includes(q) || s.shop_name.toLowerCase().includes(q)));
+}
+function renderFilters(){
+  const host=document.getElementById('filters');
+  let html=`<label class="day">Data (stat_date)<input value="Hoje · ${dLbl(META.ref_date)}" readonly title="A aba D0 mostra sempre o dia corrente"></label>`;
+  html+=FILTERS.map(f=>{
+    const vals=[...new Set(applyFilters(f.key).map(s=>String(s[f.key])))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    const cur=state.f[f.key]; if(cur!=null&&!vals.includes(cur)) vals.unshift(cur);
+    return `<label>${f.label}<select data-k="${f.key}" class="${cur!=null?'on':''}"><option value="">Todos</option>${vals.map(v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(f.fmt?f.fmt(v):v)}</option>`).join('')}</select></label>`;
+  }).join('');
+  html+=`<label>Shop ID ou nome da loja<input id="q" class="${state.q?'on':''}" placeholder="Buscar…" value="${esc(state.q)}"></label>`;
+  const act=FILTERS.filter(f=>state.f[f.key]!=null);
+  html+=`<div class="meta"><span>${act.length||state.q?'Filtros ativos:':'Todas as lojas dos segmentos '+META.shop_segments.join(' + ')}</span>
+    ${act.map(f=>`<span class="chipf">${f.label}: ${esc(f.fmt?f.fmt(state.f[f.key]):state.f[f.key])}<button data-rm="${f.key}" aria-label="Remover">✕</button></span>`).join('')}
+    ${state.q?`<span class="chipf">Busca: ${esc(state.q)}<button data-rm="_q" aria-label="Remover">✕</button></span>`:''}
+    <span style="margin-left:auto" id="scope"></span><button class="linkbtn" id="clearF" ${act.length||state.q?'':'disabled'}>Limpar filtros</button></div>`;
+  host.innerHTML=html;
+  host.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{state.f[s.dataset.k]=s.value===''?null:s.value;renderAll()});
+  host.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(b.dataset.rm==='_q')state.q='';else state.f[b.dataset.rm]=null;renderAll()});
+  const q=document.getElementById('q'); let t;
+  q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{state.q=q.value;renderAll();const n=document.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
+  document.getElementById('clearF').onclick=()=>{state.f={};state.q='';renderAll()};
+}
+function setFilter(k,v){state.f[k]=v;renderAll();window.scrollTo({top:0,behavior:'smooth'})}
+
+/* =====================================================================
+   6. GRÁFICOS (SVG puro)
+   ===================================================================== */
+function niceNum(x){const e=Math.floor(Math.log10(x)),f=x/10**e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*10**e}
+function niceStep(v){return niceNum(Math.max(v,1e-9)/4)}
+
+/* Linha por hora: hoje (sólida até a última hora fechada; hora em andamento = ponto vazado) vs semana passada (24h, cinza). */
+function hourChart(host,{today,last,fmt,title}){
+  const W=Math.max(260,host.clientWidth),Ht=200,m={t:12,r:12,b:24,l:44},n=24;
+  const all=[...today,...last].filter(isFinite), step=niceStep(Math.max(...all,1e-9)), mx=Math.ceil(Math.max(...all,1e-9)/step)*step;
+  const x=i=>m.l+i*(W-m.l-m.r)/(n-1), y=v=>m.t+(1-v/mx)*(Ht-m.t-m.b);
+  let g='';
+  for(let v=0;v<=mx+step*1e-6;v+=step) g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?css('--axis'):css('--grid')}"/><text x="${m.l-7}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="${css('--muted')}">${fmt.tick(v)}</text>`;
+  for(let i=0;i<n;i+=3) g+=`<text x="${x(i)}" y="${Ht-6}" text-anchor="middle" font-size="11" fill="${css('--muted')}">${hh(i)}h</text>`;
+  const path=(vals,to)=>vals.slice(0,to+1).map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join('');
+  g+=`<path d="${path(last,23)}" fill="none" stroke="${css('--cmp')}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  const dT=path(today,F);
+  g+=`<path d="${dT} L${x(F)} ${y(0)} L${x(0)} ${y(0)} Z" fill="${css('--brand-wash')}"/>`;
+  g+=`<path d="${dT}" fill="none" stroke="${css('--line')}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(H>F) g+=`<line x1="${x(F)}" y1="${y(today[F])}" x2="${x(H)}" y2="${y(today[H])}" stroke="${css('--line')}" stroke-width="1.2" opacity=".45"/><circle cx="${x(H)}" cy="${y(today[H])}" r="4.5" fill="${css('--surface')}" stroke="${css('--line')}" stroke-width="2"/>`;
+  g+=`<circle cx="${x(F)}" cy="${y(today[F])}" r="4.5" fill="${css('--brand')}" stroke="${css('--line')}" stroke-width="2"/>`;
+  g+=`<g class="hv" style="display:none"><line y1="${m.t}" y2="${Ht-m.b}" stroke="${css('--axis')}"/></g><rect class="hit" x="${m.l-8}" y="0" width="${W-m.l-m.r+16}" height="${Ht}" fill="transparent"/>`;
+  host.innerHTML=`<svg viewBox="0 0 ${W} ${Ht}" height="${Ht}" role="img" aria-label="${esc(title)}">${g}</svg>`;
+  const svg=host.querySelector('svg'),hv=svg.querySelector('.hv'),ln=hv.querySelector('line'),hit=svg.querySelector('.hit');
+  hit.addEventListener('mousemove',e=>{const b=svg.getBoundingClientRect(),mx2=(e.clientX-b.left)*(W/b.width);
+    const i=Math.max(0,Math.min(23,Math.round((mx2-m.l)/((W-m.l-m.r)/(n-1)))));hv.style.display='';ln.setAttribute('x1',x(i));ln.setAttribute('x2',x(i));
+    const tv=i<=H?today[i]:null, lv=last[i];
+    showTip(`<div class="tt-h">${hh(i)}h–${hh(i+1)}h${i===H&&H>F?' · em andamento':''}</div>
+      <div class="row"><span><i class="key" style="background:${css('--line')}"></i>Hoje</span><span>${tv==null?'–':fmt.full(tv)}</span></div>
+      <div class="row"><span><i class="key" style="background:${css('--cmp')}"></i>${dLbl(META.compare_date)}</span><span>${fmt.full(lv)}</span></div>
+      ${tv!=null&&lv&&i<=F?`<div class="row mut"><span>Variação</span><span>${(tv/lv-1>=0?'+':'−')+fPct(Math.abs(tv/lv-1))}</span></div>`:''}`,e.clientX,e.clientY)});
+  hit.addEventListener('mouseleave',()=>{hv.style.display='none';hideTip()});
+}
+
+/* =====================================================================
+   7. VISÕES
+   ===================================================================== */
+let CUR=[],A={};
+
+function renderHeader(){
+  document.getElementById('dummyBadge').hidden=!META.is_dummy;
+  const up=META.updated_at.slice(11,16);
+  document.getElementById('liveInfo').innerHTML=`<i></i> D0 · atualiza a cada ${META.refresh_hours}h · última carga ${dLbl(META.ref_date)} ${up}`;
+  document.getElementById('notice').innerHTML=`<span>⟳ Dados até <b>${up}</b>.</span>
+    ${H>F?`<span>A hora <b>${hh(H)}h</b> ainda está em andamento: aparece como ponto vazado e fica fora das comparações.</span>`:''}
+    <span>Comparações: hoje vs <b>${cmpTxt()}</b> (horas completas).</span>`;
+  document.getElementById('nowTitle').textContent=`Agora · ${dLbl(META.ref_date)}, ${up}`;
+}
+
+function shareKA(cityFilter,which){ // 't' = hoje até F · 'w' = semana passada até F
+  let ka=0,all=0;
+  DATA.seg_city.forEach(r=>{if(cityFilter&&r.city_name!==cityFilter)return; const v=sum(which==='t'?r.t_ord:r.w_ord,F); all+=v; if(META.ka_segments.includes(r.segmentation)) ka+=v});
+  return all? ka/all : NaN;
+}
+
+function tile({label,tip,value,sub='',sub2='',cls='',tag=''}){
+  return `<div class="tile ${cls}"><div class="lbl">${esc(label)} <i class="info" data-tip="${esc(tip)}">i</i></div><div class="val">${value}</div><div class="sub">${sub}</div>${sub2?`<div class="sub">${sub2}</div>`:''}${tag?`<div class="tags">${tag}</div>`:''}</div>`;
+}
+function renderTiles(){
+  const a=A, c=cmpTxt(), sT=shareKA(state.f.city_name,'t'), sW=shareKA(state.f.city_name,'w');
+  document.getElementById('tiles').innerHTML=[
+    tile({label:'Pedidos do dia',tip:DEFS.orders,value:fInt(a.ord),sub:`${fDelta(a.dOrd)} vs ${c}`,sub2:H>F?`${fInt(a.ord-a.ordF)} na hora ${hh(H)}h (em andamento)`:''}),
+    tile({label:`Lojas online agora (${hh(H)}h)`,tip:DEFS.onNow,value:fInt(a.onNow),sub:`${fDelta(a.dOn)} vs mesma hora sem. passada`,sub2:`<b>${fInt(a.onToday)}</b> ficaram online hoje`}),
+    tile({label:'Lojas que caíram',tip:DEFS.fell,value:fInt(a.fell),cls:a.fell?'alert':'',sub:`online ${dLbl(META.compare_date)} às ${hh(H)}h e offline agora`,sub2:`${fPct(a.onW?a.fell/a.onW:NaN)} das online na sem. passada`}),
+    tile({label:'Pedidos perdidos',tip:DEFS.lost,value:'≈ '+fInt(a.lost),cls:'est',sub:'nas horas offline vs semana passada',tag:'<span class="badge">estimativa</span>'}),
+    tile({label:'Média pedidos / loja online',tip:DEFS.avg,value:fDec(a.avg,2),sub:`pedidos ÷ ${fInt(a.onToday)} lojas online hoje`}),
+    tile({label:'Horas online',tip:DEFS.hours,value:fInt(a.min/60),sub:`${fDelta(a.dHrs)} vs ${c}`}),
+    tile({label:'Share KA',tip:DEFS.share+META.ka_segments.join(' + ')+'. Responde só ao filtro de Cidade.',value:fPct(sT),sub:`${fDelta(sT-sW,{pp:true})} vs ${c}`,sub2:`segmentos ${META.ka_segments.join(' + ')}`})
+  ].join('');
+}
+
+function renderHourly(){
+  const HR=hourly(CUR);
+  const avgT=HR.ord.map((v,h)=>HR.onl[h]?v/HR.onl[h]:0), avgW=HR.wOrd.map((v,h)=>HR.wOnl[h]?v/HR.wOnl[h]:0);
+  document.getElementById('hourLegend').innerHTML=`<span><i style="background:${css('--line')}"></i>Hoje · ${dLbl(META.ref_date)}</span><span><i style="background:${css('--cmp')}"></i>${dLbl(META.compare_date)} (semana passada)</span>${H>F?`<span><i class="hollow"></i>hora em andamento</span>`:''}`;
+  const charts=[
+    {id:'h1',title:'Pedidos por hora',today:HR.ord,last:HR.wOrd,fmt:{tick:fC,full:fInt},sum:`Até ${hh(F+1)}h: <b>${fInt(A.ordF)}</b> · ${fDelta(A.dOrd)}`},
+    {id:'h2',title:'Restaurantes online por hora',today:HR.onl,last:HR.wOnl,fmt:{tick:fC,full:fInt},sum:`Às ${hh(H)}h: <b>${fInt(A.onNow)}</b> · ${fDelta(A.dOn)}`},
+    {id:'h3',title:'Média de pedidos por loja online',today:avgT,last:avgW,fmt:{tick:v=>fDec(v,1),full:v=>fDec(v,2)},sum:`Pedidos da hora ÷ lojas online na hora`}
+  ];
+  const host=document.getElementById('hourly');
+  if(!host.dataset.built){host.innerHTML=charts.map(c=>`<div class="card"><div class="card-head"><div><h3>${c.title}</h3><div class="sub" id="${c.id}s"></div></div></div><div class="chart" id="${c.id}"></div></div>`).join('');host.dataset.built=1}
+  charts.forEach(c=>{document.getElementById(c.id+'s').innerHTML=c.sum; hourChart(document.getElementById(c.id),c)});
+}
+
+function groupBy(list,key){const m=new Map();list.forEach(s=>{const k=s[key];if(!m.has(k))m.set(k,[]);m.get(k).push(s)});return m}
+
+const CCOLS=[
+  {key:'name',label:'Cidade'},{key:'ord',label:'Pedidos hoje'},{key:'dOrd',label:'Δ pedidos',tip:'vs mesmo dia da semana passada, horas completas'},
+  {key:'onNow',label:'Online agora'},{key:'dOn',label:'Δ online'},{key:'onToday',label:'Online hoje'},
+  {key:'avg',label:'Média ped./loja'},{key:'fell',label:'Caíram'},{key:'lost',label:'Perdidos ≈'},{key:'share',label:'Share KA'}
+];
+function renderCityTable(){
+  const rows=[...groupBy(CUR,'city_name')].map(([c,l])=>{const a=agg(l);a.name=c;a.share=shareKA(c,'t');a.dShare=a.share-shareKA(c,'w');return a});
+  const {key,dir}=state.csort;
+  rows.sort((p,q)=>{const x=p[key],y=q[key];return (typeof x==='string'?x.localeCompare(y,'pt-BR'):((isFinite(x)?x:-1e18)-(isFinite(y)?y:-1e18)))*dir});
+  const tot={...A}; tot.name=state.f.city_name||'Total'; tot.share=shareKA(state.f.city_name,'t'); tot.dShare=tot.share-shareKA(state.f.city_name,'w');
+  const pp=d=>isFinite(d)&&Math.abs(d)>=.0005?(d>0?'▲':'▼')+Math.abs(d*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+' p.p.':'';
+  const cell=(r,c)=>{
+    switch(c.key){
+      case 'name': return `<td>${esc(r.name==='Total'?'Total':cityNice(r.name))}</td>`;
+      case 'dOrd': case 'dOn': return `<td>${fDelta(r[c.key])}</td>`;
+      case 'avg': return `<td>${fDec(r.avg,2)}</td>`;
+      case 'fell': return `<td class="${r.fell?'cell-alert':''}">${fInt(r.fell)}</td>`;
+      case 'share': return `<td>${fPct(r.share)} <span class="small">${pp(r.dShare)}</span></td>`;
+      default: return `<td>${fInt(r[c.key])}</td>`;
+    }
+  };
+  const host=document.getElementById('cityTable');
+  if(!rows.length){host.innerHTML='<div class="empty">Sem lojas no filtro atual</div>';return}
+  host.innerHTML=`<table class="t"><thead><tr>${CCOLS.map(c=>`<th class="sortable" data-k="${c.key}" ${c.tip?`title="${esc(c.tip)}"`:''}>${c.label}${key===c.key?(dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead>
+    <tbody><tr class="total">${CCOLS.map(c=>cell(tot,c)).join('')}</tr>${state.f.city_name?'':rows.map(r=>`<tr class="clickable" data-c="${esc(r.name)}">${CCOLS.map(c=>cell(r,c)).join('')}</tr>`).join('')}</tbody></table>`;
+  host.querySelectorAll('tr[data-c]').forEach(tr=>tr.onclick=()=>setFilter('city_name',tr.dataset.c));
+  host.querySelectorAll('th.sortable').forEach(th=>th.onclick=()=>{const k=th.dataset.k;state.csort=state.csort.key===k?{key:k,dir:-state.csort.dir}:{key:k,dir:k==='name'?1:-1};renderCityTable()});
+}
+
+function hmColor(r){if(!isFinite(r))return css('--hmx');return r>=.95?css('--hm0'):r>=.85?css('--hm1'):r>=.70?css('--hm2'):css('--hm3')}
+function renderHeatmap(){
+  document.getElementById('hmLegend').innerHTML=[['--hm0','≥ 95% (normal)'],['--hm1','85–95%'],['--hm2','70–85%'],['--hm3','< 70%'],['--hmx','fechada na sem. passada']]
+    .map(([v,l])=>`<span><i style="background:${css(v)};border:1px solid var(--border)"></i>${l}</span>`).join('') + (H>F?`<span>* hora em andamento</span>`:'');
+  const brands=[...groupBy(CUR,'brand_name')].map(([b,l])=>({b,l,w:l.reduce((s,x)=>s+sum(x.w_ord),0)})).sort((p,q)=>q.w-p.w).slice(0,15);
+  const host=document.getElementById('heatmap');
+  if(!brands.length){host.innerHTML='<div class="empty">Sem lojas no filtro atual</div>';return}
+  const W=Math.max(320,host.clientWidth), lw=Math.min(150,W*.32), cols=H+1, cw=(W-lw-4)/cols, ch=24, gap=2, Ht=brands.length*(ch+gap)+22;
+  let g='';
+  for(let h=0;h<cols;h++) if(cw>=18||h%3===0) g+=`<text x="${lw+h*cw+cw/2}" y="12" text-anchor="middle" font-size="10.5" fill="${css('--muted')}">${hh(h)}${h===H&&H>F?'*':''}</text>`;
+  brands.forEach((br,k)=>{
+    const y0=20+k*(ch+gap), on=Array(cols).fill(0), wo=Array(cols).fill(0);
+    br.l.forEach(s=>{for(let h=0;h<cols;h++){on[h]+=s.t_on[h]||0;wo[h]+=s.w_on[h]||0}});
+    g+=`<text x="${lw-8}" y="${y0+ch/2+4}" text-anchor="end" font-size="12" fill="${css('--ink-2')}" class="hm-b" data-b="${esc(br.b)}" style="cursor:pointer">${esc(br.b.length>20?br.b.slice(0,19)+'…':br.b)}</text>`;
+    for(let h=0;h<cols;h++){const r=wo[h]>0?on[h]/wo[h]:NaN;
+      const tip=`<div class='tt-h'>${esc(br.b)} · ${hh(h)}h${h===H&&H>F?' (em andamento)':''}</div><div class='row'><span>Online hoje</span><span>${on[h]}</span></div><div class='row'><span>Online ${dLbl(META.compare_date)}</span><span>${wo[h]}</span></div><div class='row'><span>Hoje ÷ sem. passada</span><span>${isFinite(r)?fPct(r,0):'–'}</span></div>`;
+      g+=`<rect x="${lw+h*cw+1}" y="${y0}" width="${Math.max(1,cw-gap)}" height="${ch}" rx="4" fill="${hmColor(r)}" data-tipx="${esc(tip)}"/>`}
+  });
+  host.innerHTML=`<svg viewBox="0 0 ${W} ${Ht}" height="${Ht}" role="img" aria-label="Mapa de calor de lojas online por hora">${g}</svg>`;
+  host.querySelectorAll('rect[data-tipx]').forEach(r=>{r.addEventListener('mousemove',e=>showTip(r.dataset.tipx,e.clientX,e.clientY));r.addEventListener('mouseleave',hideTip)});
+  host.querySelectorAll('.hm-b').forEach(t=>t.addEventListener('click',()=>setFilter('brand_name',t.dataset.b)));
+}
+
+const MCOLS=[
+  {key:'name',label:'Marca / Loja'},{key:'ord',label:'Pedidos hoje'},{key:'dOrd',label:'Δ pedidos'},
+  {key:'onNow',label:'Online agora'},{key:'dOn',label:'Δ online'},{key:'avg',label:'Média ped./loja'},
+  {key:'hrs',label:'Horas online'},{key:'fell',label:'Caíram'},{key:'lost',label:'Perdidos ≈'}
+];
+function mRow(r){
+  const a=r.a, s=r.shop;
+  return MCOLS.slice(1).map(c=>{
+    if(s){
+      if(c.key==='onNow') return `<td>${s._status==='on'?'<span class="chip on">✓ Online</span>':s._status==='caiu'?`<span class="chip off">✕ Caiu às ${hh(s._lastOn+1)}h</span>`:s._status==='nao_abriu'?'<span class="chip off">✕ Não abriu</span>':'<span class="chip na">Offline (normal)</span>'}</td>`;
+      if(c.key==='dOn') return `<td class="small">${s._onW?'online sem. passada':'offline sem. passada'}</td>`;
+      if(c.key==='fell') return `<td></td>`;
+    }
+    if(c.key==='dOrd'||c.key==='dOn') return `<td>${fDelta(a[c.key])}</td>`;
+    if(c.key==='avg') return `<td>${fDec(a.avg,2)}</td>`;
+    if(c.key==='hrs') return `<td>${fDec(a.min/60,1)}</td>`;
+    if(c.key==='fell') return `<td class="${a.fell?'cell-alert':''}">${fInt(a.fell)}</td>`;
+    return `<td>${fInt(a[c.key])}</td>`;
+  }).join('');
+}
+function msortVal(r,k){if(k==='name')return r.name;if(k==='hrs')return r.a.min;const v=r.a[k];return isFinite(v)?v:-1e18}
+function msorter(p,q){const {key,dir}=state.sort,x=msortVal(p,key),y=msortVal(q,key);return (typeof x==='string'?x.localeCompare(y,'pt-BR'):x-y)*dir}
+function renderMainTable(){
+  const host=document.getElementById('mainTable');
+  const brands=[...groupBy(CUR,'brand_name')].map(([b,l])=>({id:b,name:b,a:agg(l),list:l})).filter(r=>!state.onlyGap||r.a.fell>0).sort(msorter);
+  if(!brands.length){host.innerHTML='<div class="empty">Nenhuma marca com loja que caiu no filtro atual. Desmarque "Só onde há loja que caiu" para ver todas.</div>';return}
+  let html='';
+  brands.forEach(b=>{
+    const open=state.expanded.has(b.id);
+    html+=`<tr class="lvl0 clickable" data-id="${esc(b.id)}"><td class="nm"><span class="tog ${open?'open':''}">▶</span>${esc(b.name)}<small>${b.a.n} lojas · BD ${[...new Set(b.list.map(s=>s.bd_user_name))].join(', ')}</small></td>${mRow(b)}</tr>`;
+    if(!open) return;
+    b.list.filter(s=>!state.onlyGap||s._fell||s._lost>0).map(s=>({name:s.shop_name,a:agg([s]),shop:s})).sort(msorter).forEach(r=>{
+      html+=`<tr class="lvl1"><td class="nm">${esc(r.shop.shop_name)}<small>ID ${esc(r.shop.shop_id)} · ${esc(cityNice(r.shop.city_name))}</small></td>${mRow(r)}</tr>`;
+    });
+  });
+  host.innerHTML=`<table class="t"><thead><tr>${MCOLS.map(c=>`<th class="sortable" data-k="${c.key}">${c.label}${state.sort.key===c.key?(state.sort.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead>
+    <tbody><tr class="total"><td>Total (filtro atual)</td>${mRow({a:A})}</tr>${html}</tbody></table>`;
+  host.querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>{const id=tr.dataset.id;state.expanded.has(id)?state.expanded.delete(id):state.expanded.add(id);renderMainTable()});
+  host.querySelectorAll('th.sortable').forEach(th=>th.onclick=()=>{const k=th.dataset.k;state.sort=state.sort.key===k?{key:k,dir:-state.sort.dir}:{key:k,dir:k==='name'?1:-1};renderMainTable()});
+}
+
+function renderSegments(){
+  const c=state.f.city_name, by={};
+  DATA.seg_city.forEach(r=>{if(c&&r.city_name!==c)return; const o=by[r.segmentation]||(by[r.segmentation]={t:0,w:0}); o.t+=sum(r.t_ord,F); o.w+=sum(r.w_ord,F)});
+  const tT=Object.values(by).reduce((s,o)=>s+o.t,0), tW=Object.values(by).reduce((s,o)=>s+o.w,0);
+  const segs=Object.entries(by).map(([k,o])=>({k,t:o.t,s:tT?o.t/tT:NaN,d:(tT&&tW)?o.t/tT-o.w/tW:NaN})).sort((a,b)=>b.s-a.s);
+  const mx=Math.max(...segs.map(s=>s.s).filter(isFinite),.01);
+  document.getElementById('shareSub').innerHTML=`${c?esc(cityNice(c)):'Todas as cidades'} · até ${hh(F+1)}h · em destaque os segmentos KA (${META.ka_segments.join(', ')})`;
+  document.getElementById('segShare').innerHTML=segs.map(s=>`<div class="segbar ${META.ka_segments.includes(s.k)?'ka':''}"><span class="nm">${esc(s.k)}</span>
+    <span class="track"><span class="fill" style="width:${s.s/mx*100}%"></span></span>
+    <span class="v"><b>${fPct(s.s)}</b> · ${fC(s.t)} <span class="small">${isFinite(s.d)&&Math.abs(s.d)>=.0005?(s.d>0?'▲':'▼')+Math.abs(s.d*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+' p.p.':'■'}</span></span></div>`).join('')
+    +`<div class="foot">Variação em p.p. vs ${cmpTxt()}.</div>`;
+  const dates=META.dates, order=segs.map(s=>s.k);
+  const tab=dates.map((d,i)=>{const v={};let tot=0,ka=0;DATA.daily.forEach(r=>{if(c&&r.city_name!==c)return;const x=r.orders[i]||0;v[r.segmentation]=(v[r.segmentation]||0)+x;tot+=x;if(META.ka_segments.includes(r.segmentation))ka+=x});return {d,i,v,tot,ka}}).reverse();
+  document.getElementById('segDaily').innerHTML=`<table class="t"><thead><tr><th>Dia</th>${order.map(s=>`<th>${esc(s)}</th>`).join('')}<th>Total</th><th>Share KA</th></tr></thead><tbody>
+    ${tab.map(r=>`<tr${r.i===dates.length-1?' class="total"':''}><td>${dLbl(r.d)}${r.i===dates.length-1?' <span class="small">parcial</span>':''}</td>${order.map(s=>`<td>${fInt(r.v[s])}</td>`).join('')}<td>${fInt(r.tot)}</td><td>${fPct(r.tot?r.ka/r.tot:NaN)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function renderInsights(){
+  const a=A, L=[];
+  L.push({bad:a.dOrd<0,t:`Pedidos até ${hh(F+1)}h <b>${a.dOrd>=0?'acima':'abaixo'} ${fPct(Math.abs(a.dOrd))}</b> da semana passada: ${fInt(a.ordF)} vs ${fInt(a.ordWF)}.`});
+  if(a.fell) L.push({bad:true,t:`<b>${fInt(a.fell)} lojas caíram</b> (online na semana passada às ${hh(H)}h, offline agora): ≈ ${fInt(a.lost)} pedidos perdidos no dia.`});
+  const br=[...groupBy(CUR,'brand_name')].map(([b,l])=>({b,a:agg(l)})).filter(x=>x.a.fell>0).sort((p,q)=>q.a.fell/q.a.onW-p.a.fell/p.a.onW)[0];
+  if(br && !state.f.brand_name) L.push({bad:true,t:`<b>${esc(br.b)}</b> é a marca com maior % de lojas caídas: ${br.a.fell} de ${br.a.onW} (${fPct(br.a.fell/br.a.onW,0)}).`});
+  const ct=[...groupBy(CUR,'city_name')].map(([c,l])=>({c,a:agg(l)})).filter(x=>x.a.ordWF>=200).sort((p,q)=>p.a.dOrd-q.a.dOrd)[0];
+  if(ct && !state.f.city_name) L.push({bad:ct.a.dOrd<0,t:`<b>${esc(cityNice(ct.c))}</b> tem a ${ct.a.dOrd<0?'maior queda':'menor alta'} de pedidos: ${fDelta(ct.a.dOrd).replace(/<[^>]+>/g,'')} vs semana passada.`});
+  document.getElementById('insights').innerHTML=`<div class="hd"><small>Destaques agora</small><strong>${dLbl(META.ref_date)} · ${META.updated_at.slice(11,16)}</strong><span style="font-size:11.5px;color:#a9a9a4">gerados automaticamente</span></div>
+    <ul>${L.slice(0,4).map(i=>`<li><span class="ic ${i.bad?'bad':''}">${i.bad?'▼':'▲'}</span><span>${i.t}</span></li>`).join('')}</ul>`;
+}
+
+function renderDefs(){
+  const items=[
+    ['Base usada','D0_Real_Time: stat_date, hh, city_name, shop_id, shop_name, brand_name, bd_user_name, segmentation, status_online, shop_online_duration_min, order_cnt. Uma linha por loja por hora; order_cnt é da hora (não acumulado).'],
+    ['Pedidos do dia',DEFS.orders],['Lojas online agora',DEFS.onNow],['Lojas que caíram',DEFS.fell],['Pedidos perdidos (≈)',DEFS.lost],
+    ['Média pedidos / loja online',DEFS.avg],['Horas online',DEFS.hours],['Share KA',DEFS.share+META.ka_segments.join(' + ')+'.'],
+    ['Mapa de calor',DEFS.hm],
+    ['Hora em andamento',`A última hora da base (${hh(H)}h) só tem parte dos minutos. Ela entra nos totais do dia, mas fica fora das comparações para não gerar quedas falsas.`],
+    ['Por que não "Daily MoM"','A visão antiga comparava o dia parcial de hoje com um dia inteiro, o que gerava quedas falsas de −60%. Aqui a comparação é sempre até a mesma hora.'],
+    ['Total das tabelas','Recalculado a partir das somas. A visão antiga somava as médias por cidade (ex.: 483,30), o que não tem significado.'],
+    ['O que não está nesta aba','Grupo, tier, gerência, GMV, ticket médio, cancelamento, effective online e lojas planejadas não existem na D0. Entram quando a D0 for cruzada com a KA Controle Interno (fase 2).']
+  ];
+  document.getElementById('defs').innerHTML=items.map(([t,d])=>`<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('');
+}
+
+function renderAll(){
+  CUR=applyFilters(); A=agg(CUR);
+  renderFilters(); document.getElementById('scope').innerHTML=`<b>${fInt(CUR.length)}</b> lojas`;
+  renderInsights(); renderTiles(); renderHourly(); renderCityTable(); renderHeatmap(); renderMainTable(); renderSegments();
+}
+
+/* Tema */
+const themeBtn=document.getElementById('themeBtn'),THEMES=['auto','light','dark'];let ti=0;
+try{const t=localStorage.getItem('ka-theme');if(t&&THEMES.includes(t))ti=THEMES.indexOf(t)}catch(e){}
+function applyTheme(){const t=THEMES[ti];if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
+  themeBtn.textContent='Tema: '+({auto:'auto',light:'claro',dark:'escuro'})[t];try{localStorage.setItem('ka-theme',t)}catch(e){}}
+themeBtn.onclick=()=>{ti=(ti+1)%3;applyTheme();renderHourly();renderHeatmap()};
+applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{renderHourly();renderHeatmap()});
+document.getElementById('onlyGap').onchange=e=>{state.onlyGap=e.target.checked;renderMainTable()};
+document.getElementById('expandAll').onclick=()=>{CUR.forEach(s=>state.expanded.add(s.brand_name));renderMainTable()};
+document.getElementById('collapseAll').onclick=()=>{state.expanded.clear();renderMainTable()};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{renderHourly();renderHeatmap()},120)});
+
+renderHeader(); renderDefs(); renderAll();
+</script>
+</body>
+</html>

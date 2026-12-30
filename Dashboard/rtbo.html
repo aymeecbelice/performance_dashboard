@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ABA DESCONTINUADA em 07/12/2026: fora do menu (RTBO removida; Self-Service virou link para o Data E). Mantida só como referência. --><title>KA RTBO</title>
+<!--
+  Dashboard KA · RTBO · v0.1
+  - Base: KA Controle Interno, fotografia do último dia disponível (D-1), só lojas signed.
+  - Campos usados (todos existem na base, ver knowledge_base/03_bases_e_campos.md):
+    shop_id, shop_name, grupo, brand_name, tier, city_name, county_name, manager, bd_user_name,
+    main_category_opencheck, is_didi_sign, is_didi_rtbo, is_online, signed_local_time,
+    is_opencheck_set_* (9 tasks), available_item_num, available_pic_item_num.
+  - Arquivo autocontido. Dados fictícios até receber window.DASH_DATA (doc 06, seção C).
+-->
+<style>
+:root{
+  color-scheme: light;
+  --brand:#FFD400; --brand-soft:#FFF4B8; --brand-wash:rgba(255,212,0,.26);
+  --page:#F5F4EF; --surface:#FFFFFF; --surface-2:#FAF9F5; --hover:rgba(17,17,17,.035);
+  --ink:#111111; --ink-2:#4d4c48; --muted:#8a8880;
+  --grid:#ECEAE3; --axis:#CFCDC4; --border:rgba(17,17,17,.09);
+  --line:#111111; --cmp:#a3a199;
+  --good:#0ca30c; --good-text:#00731f; --warn:#fab219; --crit:#d03b3b; --crit-text:#b42f2f;
+  --good-wash:rgba(12,163,12,.09); --warn-wash:rgba(250,178,25,.16); --crit-wash:rgba(208,59,59,.09);
+  --shadow:0 1px 2px rgba(17,17,17,.04),0 4px 16px rgba(17,17,17,.04);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --brand-soft:#3a3310; --brand-wash:rgba(255,212,0,.16);
+    --page:#0d0d0d; --surface:#1a1a19; --surface-2:#202020; --hover:rgba(255,255,255,.05);
+    --ink:#f0efec; --ink-2:#c3c2b7; --muted:#8f8d86;
+    --grid:#2c2c2a; --axis:#3e3e3b; --border:rgba(255,255,255,.09);
+    --line:#FFD400; --cmp:#6f6e68;
+    --good-text:#2ec22e; --crit-text:#ef7272;
+    --good-wash:rgba(12,163,12,.16); --warn-wash:rgba(250,178,25,.14); --crit-wash:rgba(208,59,59,.18);
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --brand-soft:#3a3310; --brand-wash:rgba(255,212,0,.16);
+  --page:#0d0d0d; --surface:#1a1a19; --surface-2:#202020; --hover:rgba(255,255,255,.05);
+  --ink:#f0efec; --ink-2:#c3c2b7; --muted:#8f8d86;
+  --grid:#2c2c2a; --axis:#3e3e3b; --border:rgba(255,255,255,.09);
+  --line:#FFD400; --cmp:#6f6e68;
+  --good-text:#2ec22e; --crit-text:#ef7272;
+  --good-wash:rgba(12,163,12,.16); --warn-wash:rgba(250,178,25,.14); --crit-wash:rgba(208,59,59,.18);
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1480px;margin:0 auto;padding:0 28px}
+@media (max-width:640px){.wrap{padding:0 16px}}
+
+/* Header 99Food */
+.hero{background:#111;color:#fff}
+.hero .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding-top:16px;padding-bottom:16px}
+.logo{width:46px;height:46px;border-radius:11px;background:var(--brand);color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;flex:none}
+.logo b{font-size:19px;font-weight:900;letter-spacing:-.04em}
+.logo span{font-size:10px;font-weight:800;letter-spacing:.02em;margin-top:1px}
+.hero .eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+.hero h1{margin:1px 0 0;font-size:22px;font-weight:750;letter-spacing:-.015em}
+.hero .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.ver{background:rgba(255,255,255,.1);color:#fff}
+.pill.dummy{background:var(--brand);color:#111}
+.hero .upd{font-size:12.5px;color:#cfcfcf}
+.hero .upd b{color:#fff}
+.hero .btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:6px 11px;cursor:pointer;font-size:12.5px}
+.hero .btn:hover{background:rgba(255,255,255,.16)}
+.stripe{height:5px;background:var(--brand)}
+.tabsbar{background:var(--surface);border-bottom:1px solid var(--border)}
+nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs a,nav.tabs span{padding:13px 14px 11px;font-size:13.5px;white-space:nowrap;border-bottom:3px solid transparent;text-decoration:none;color:var(--ink-2)}
+nav.tabs a:hover{color:var(--ink);background:var(--hover)}
+nav.tabs .active{color:var(--ink);font-weight:700;border-bottom-color:var(--brand)}
+nav.tabs .soon{color:var(--muted);cursor:not-allowed}
+
+/* Filtros */
+.filters{margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;align-items:end}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:650;min-width:0}
+.filters select,.filters input{appearance:none;width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:8px 10px;font-size:13px;color:var(--ink)}
+.filters select{background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23898781' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;padding-right:28px;cursor:pointer}
+.filters select:focus-visible,.filters input:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.filters .on{border-color:var(--ink);background-color:var(--brand-soft)}
+.filters .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12.5px;color:var(--ink-2);border-top:1px solid var(--grid);padding-top:10px;margin-top:2px}
+.chipf{display:inline-flex;align-items:center;gap:6px;background:var(--brand-soft);border-radius:999px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600;color:var(--ink)}
+.chipf button{border:0;background:rgba(17,17,17,.08);border-radius:50%;width:18px;height:18px;cursor:pointer;line-height:1;font-size:11px}
+.linkbtn{border:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;font-weight:600;font-size:12.5px}
+.linkbtn:disabled{color:var(--muted);text-decoration:none;cursor:default}
+.notice{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;color:var(--ink-2);background:var(--brand-soft);border-radius:10px;padding:8px 12px}
+.notice b{color:var(--ink)}
+
+/* Seções */
+section.block{margin-top:28px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:12px}
+.sec-head h2{font-size:17px;font-weight:750;margin:0;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.sec-head h2::before{content:"";width:6px;height:18px;border-radius:3px;background:var(--brand);flex:none}
+.sec-head .q{color:var(--muted);font-size:13px}
+.tag-idea{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--surface);padding:2px 8px;border-radius:999px}
+.grid{display:grid;gap:14px}
+.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:980px){.g-2{grid-template-columns:1fr}}
+
+/* Destaques */
+.insights{margin-top:20px;background:#111;color:#fff;border-radius:var(--radius);padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:14px 22px;align-items:start}
+.insights .hd{display:flex;flex-direction:column;gap:2px;min-width:0}
+.insights .hd small{color:var(--brand);font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+.insights .hd strong{font-size:18px;font-weight:750}
+.insights ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;min-width:0}
+.insights li{background:rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;color:#e9e9e6;display:flex;gap:10px}
+.insights li .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--brand);color:#111}
+.insights li .ic.bad{background:#ef7272;color:#111}
+.insights li b{color:#fff}
+@media (max-width:760px){.insights{grid-template-columns:1fr}}
+:root[data-theme="dark"] .insights{background:var(--surface-2);border:1px solid rgba(255,212,0,.35)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .insights{background:var(--surface-2);border:1px solid rgba(255,212,0,.35)}}
+
+/* Cards */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--brand);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px 13px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile.alert{border-top-color:var(--crit);background:linear-gradient(var(--crit-wash),var(--crit-wash)),var(--surface)}
+.tile .lbl{font-size:12.5px;color:var(--ink-2);font-weight:600;display:flex;align-items:center;gap:6px}
+.tile .val{font-size:27px;font-weight:780;letter-spacing:-.025em;line-height:1.15;margin-top:4px}
+.tile.alert .val{color:var(--crit-text)}
+.tile .sub{font-size:12px;color:var(--muted)}
+.tile .sub b{color:var(--ink-2);font-weight:650}
+.info{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--axis);color:var(--muted);font-size:9.5px;font-weight:800;cursor:help;flex:none;font-style:normal}
+.st{display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;width:16px;height:16px;border-radius:50%;margin-left:4px;vertical-align:2px}
+.st.warn{background:var(--warn);color:#111} .st.crit{background:var(--crit);color:#fff}
+
+/* Cards de gráfico */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;min-width:0}
+.card-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.card-head h3{font-size:14px;font-weight:700;margin:0;display:flex;align-items:center;gap:6px}
+.card-head .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.card-head .sub b{color:var(--ink)}
+.card-head .actions{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:12.5px;color:var(--ink-2)}
+.card-head .actions label{display:flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
+.btn-dark{border:0;background:var(--ink);color:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12.5px;font-weight:650;white-space:nowrap}
+.btn-dark:hover{opacity:.88}
+.chart{width:100%;position:relative}
+.chart svg{display:block;width:100%;overflow:visible}
+.foot{font-size:11.5px;color:var(--muted);margin-top:10px}
+
+/* Tabelas */
+.tbl-wrap{overflow:auto}
+.scroll-y{max-height:640px}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+table.t th{font-weight:650;font-size:12px;color:var(--ink-2);text-align:right;padding:9px 10px;border-bottom:1px solid var(--axis);white-space:nowrap;background:var(--surface);user-select:none;position:sticky;top:0;z-index:2}
+table.t th.sortable{cursor:pointer}
+table.t th.sortable:hover{color:var(--ink)}
+table.t th.task{text-align:center;min-width:64px}
+table.t td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap;background:var(--surface)}
+table.t td.task{text-align:center}
+table.t th:first-child,table.t td:first-child{text-align:left;position:sticky;left:0;z-index:1;min-width:230px;max-width:280px;white-space:normal}
+table.t th:first-child{z-index:3}
+table.t tbody tr.clickable{cursor:pointer}
+table.t tbody tr:hover td{background:linear-gradient(var(--hover),var(--hover)),var(--surface)}
+table.t tr.total td{font-weight:750;background:var(--brand-soft)}
+table.t tr.lvl0 td{font-weight:650}
+table.t tr.lvl1 td:first-child{padding-left:30px}
+table.t tr.lvl2 td:first-child{padding-left:52px}
+table.t tr.lvl2 td{color:var(--ink-2)}
+td.c-warn{background:linear-gradient(var(--warn-wash),var(--warn-wash)),var(--surface)!important}
+td.c-crit{background:linear-gradient(var(--crit-wash),var(--crit-wash)),var(--surface)!important;color:var(--crit-text);font-weight:700}
+.nm small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.tog{display:inline-grid;place-items:center;width:16px;height:16px;margin-right:6px;color:var(--muted);font-size:10px;transition:transform .12s}
+.tog.open{transform:rotate(90deg)}
+.ok{color:var(--good-text);font-weight:700}
+.no{color:var(--crit-text);font-weight:800}
+.na{color:var(--muted)}
+.cell-alert{color:var(--crit-text);font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:650;padding:1px 8px;border-radius:999px}
+.chip.on{color:var(--good-text);background:var(--good-wash)}
+.chip.off{color:var(--crit-text);background:var(--crit-wash)}
+.chip.na{color:var(--muted);background:var(--surface-2)}
+.small{font-size:11.5px;color:var(--muted);font-weight:400}
+.meter{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.meter .bar{width:48px;height:6px;border-radius:999px;background:var(--grid);overflow:hidden}
+.meter .bar span{display:block;height:100%;background:var(--line);border-radius:999px}
+.meter.warn .bar span{background:var(--warn)} .meter.crit .bar span{background:var(--crit)}
+
+/* Tooltip & rodapé */
+#tt{position:fixed;z-index:50;pointer-events:none;background:#111;color:#fff;border-radius:9px;padding:9px 11px;font-size:12px;line-height:1.5;max-width:320px;opacity:0;transition:opacity .08s;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+#tt .tt-h{font-weight:750;margin-bottom:3px;color:var(--brand)}
+#tt .row{display:flex;gap:12px;justify-content:space-between}
+#tt .row span:last-child{font-variant-numeric:tabular-nums;font-weight:650}
+#tt .mut{color:#bdbdb8}
+details.defs{margin:32px 0 48px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px}
+details.defs summary{cursor:pointer;font-weight:700}
+details.defs dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 18px;font-size:12.5px;margin:14px 0 0}
+details.defs dt{font-weight:650}
+details.defs dd{margin:0;color:var(--ink-2)}
+@media (max-width:640px){details.defs dl{grid-template-columns:1fr}}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="logo" aria-hidden="true"><b>99</b><span>Food</span></div>
+    <div>
+      <div class="eyebrow">KA Performance Tracker</div>
+      <h1>RTBO</h1>
+    </div>
+    <span class="pill ver">v0.1</span>
+    <span class="pill dummy" id="dummyBadge" hidden>Dados fictícios</span>
+    <span class="spacer"></span>
+    <span class="upd" id="updateInfo"></span>
+    <button class="btn" id="themeBtn">Tema: auto</button>
+  </div>
+</header>
+<div class="stripe"></div>
+<div class="tabsbar">
+  <div class="wrap">
+    <nav class="tabs" aria-label="Abas da dashboard">
+      <a href="visao_geral_brasil.html">Visão Geral Brasil</a>
+      <a href="agora_d0.html">Agora (D0)</a>
+      <span class="active" aria-current="page">RTBO</span>
+      <a href="selfservice.html">Self-Service</a>
+    </nav>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="filters" id="filters"></div>
+  <div class="notice" id="notice"></div>
+
+  <div class="insights" id="insights"></div>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>Prontidão das lojas assinadas</h2>
+      <span class="q">Quantas lojas assinadas já estão prontas para operar e quantas estão travadas?</span>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>O que está travando?</h2>
+      <span class="q">Lojas assinadas e ainda sem RTBO: qual task falta e há quanto tempo</span>
+    </div>
+    <div class="grid g-2">
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Lojas pendentes por task <i class="info" data-tip="Entre as lojas signed sem RTBO: quantas estão com cada task em aberto. Uma loja pode faltar mais de uma task, então a soma das barras pode passar do total de pendentes.">i</i></h3>
+          <div class="sub" id="taskSub"></div></div>
+        </div>
+        <div class="chart" id="taskChart"></div>
+        <div class="foot" id="taskFoot"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Há quanto tempo estão pendentes? <span class="tag-idea">nova ideia</span></h3>
+          <div class="sub">Dias desde a assinatura (signed_local_time) das lojas sem RTBO</div></div>
+        </div>
+        <div class="chart" id="agingChart"></div>
+        <div class="foot">Faixas acima de 30 dias em vermelho: candidatas a escalar com o grupo.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>Tasks por Grupo → Marca → Loja</h2>
+      <span class="q">Substitui "RTBO Tasks by Group", "RTBO Tasks by Shop_id" e "Pic Coverage" numa tabela só</span>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><h3>Tabela de tasks</h3><div class="sub">Grupo e marca: % de lojas signed com a task concluída · loja: ✓ concluída, ✕ pendente, – sem dado</div></div>
+        <div class="actions">
+          <label><input type="checkbox" id="onlyPend" checked> Só com pendência</label>
+          <button class="linkbtn" id="expandAll">Abrir tudo</button>
+          <button class="linkbtn" id="collapseAll">Fechar tudo</button>
+          <button class="btn-dark" id="csvPend">⤓ Exportar lojas pendentes (CSV)</button>
+        </div>
+      </div>
+      <div class="tbl-wrap scroll-y" id="mainTable"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>Prontas, mas não abriram</h2>
+      <span class="q">Lojas RTBO que não ficaram online no último dia · substitui "Lojas que deveriam estar abertas mas não abriram"</span>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><h3 id="closedTitle">Lojas</h3><div class="sub" id="closedSub"></div></div>
+        <div class="actions"><button class="btn-dark" id="csvClosed">⤓ Exportar lista (CSV)</button></div>
+      </div>
+      <div class="tbl-wrap scroll-y" id="closedTable"></div>
+    </div>
+  </section>
+
+  <details class="defs">
+    <summary>Como os números são calculados</summary>
+    <dl id="defs"></dl>
+  </details>
+</main>
+
+<div id="tt" role="tooltip"></div>
+
+<!-- ===== PONTO DE INJEÇÃO DOS DADOS REAIS =====
+     Substitua esta linha por:  <script>window.DASH_DATA = { ...JSON... };</script>
+     (formato em knowledge_base/06_contrato_de_dados.md, seção C "RTBO"). Sem isso, a página usa dados fictícios. -->
+
+<script>
+/* =====================================================================
+   0. TASKS E DEFINIÇÕES (fonte: knowledge_base/02_dicionario_kpis.md, seção C)
+   A ordem das tasks é a ordem do array "tasks" de cada loja no contrato.
+   ===================================================================== */
+const TASKS = [
+  {id:'menu',       label:'Menu',       field:'is_opencheck_set_menu_task'},
+  {id:'avatar',     label:'Avatar',     field:'is_opencheck_set_head_diagram'},
+  {id:'open_time',  label:'Open Time',  field:'is_opencheck_set_open_time'},
+  {id:'prep_time',  label:'Prep Time',  field:'is_opencheck_set_mealprep_time'},
+  {id:'storefront', label:'Storefront', field:'is_opencheck_set_storefront_photo'},
+  {id:'category',   label:'Category',   field:'is_opencheck_set_category'},
+  {id:'phone',      label:'Phone',      field:'is_opencheck_set_phone'},
+  {id:'bank',       label:'Bank',       field:'is_opencheck_set_bank_card'},
+  {id:'dine_in',    label:'Dine In',    field:'is_opencheck_set_delivery_type'}
+];
+const LIMITS = {
+  rtbo: {ok:.85, warn:.70},   // % RTBO vs signed (provisório)
+  task: {ok:.98, warn:.95},   // % de lojas com a task concluída (provisório)
+  pic:  {ok:.95, warn:.90},   // pic coverage (provisório)
+  aging:30                    // dias: acima disso é "pendente antiga"
+};
+const DEFS = {
+  signed:  'Lojas com contrato assinado (is_didi_sign = 1) no último dia da base.',
+  rtbo:    'Lojas signed com is_didi_rtbo = 1 (prontas para operar).',
+  pct:     'RTBO ÷ signed.',
+  pend:    'Lojas signed com is_didi_rtbo = 0. É a fila de trabalho desta aba.',
+  old:     `Pendentes com mais de ${LIMITS.aging} dias desde a assinatura (signed_local_time).`,
+  closed:  'Lojas RTBO com is_online = 0 no último dia da base. A visão antiga usava "Lojas Planejadas" (v1 ou v2, ainda não decidido); quando a versão oficial for definida, trocar aqui.',
+  pic:     'Itens disponíveis com foto ÷ itens disponíveis (available_pic_item_num ÷ available_item_num).',
+  task:    'Lojas signed com a task concluída ÷ lojas signed com dado da task. Lojas sem dado ("–") ficam fora do denominador.',
+  allok:   'Lojas sem RTBO mas com as 9 tasks concluídas: o bloqueio não está nas tasks (pode ser aprovação, contrato ou outra regra do RTBO).'
+};
+
+/* =====================================================================
+   1. DADOS FICTÍCIOS (substituídos por window.DASH_DATA em produção)
+   ===================================================================== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function generateDummyData(){
+  const rnd=mulberry32(4242), R=(a,b)=>a+rnd()*(b-a);
+  const wpick=it=>{const t=it.reduce((s,i)=>s+i[1],0);let r=rnd()*t;for(const i of it){if((r-=i[1])<=0)return i[0]}return it[0][0]};
+  const managers=['Mariana Lopes','Rafael Costa','Beatriz Nunes','Thiago Alves'];
+  const bds=[['Ana Prado',0],['Bruno Lima',0],['Carla Mendes',1],['Diego Faria',1],['Elisa Rocha',2],['Fábio Souza',2],['Gabriela Reis',3],['Heitor Melo',3]];
+  const cities=[['SAO PAULO',30,['Centro','Zona Sul','Zona Oeste','Zona Leste']],['RIO DE JANEIRO',12,['Zona Sul','Zona Norte','Barra']],['BELO HORIZONTE',8,['Centro-Sul','Pampulha']],
+    ['CURITIBA',7,['Centro','Batel']],['SALVADOR',6,['Orla','Centro']],['RECIFE',6,['Boa Viagem','Centro']],['BRASILIA',6,['Plano Piloto','Taguatinga']],['GOIANIA',5,['Setor Bueno']],
+    ['FORTALEZA',5,['Aldeota']],['CAMPINAS',5,['Cambuí']],['MANAUS',3,['Adrianópolis']],['BLUMENAU',2,['Centro']]];
+  const groups=[
+    ['Grupo Brasa',1,[['Brasa Burger','Hambúrguer'],['Brasa Grill','Churrasco']]],
+    ['Grupo Mar Aberto',1,[['Sushi Maré','Japonesa'],['Poke Maré','Japonesa']]],
+    ['Grupo Trigo',1,[['Trigo Pizzaria','Pizza'],['Forno Trigo','Pizza']]],
+    ['Grupo Raiz',2,[['Raiz Saudável','Saudável'],['Bowl Raiz','Saudável']]],
+    ['Grupo Cacau',2,[['Cacau Doceria','Doces e café'],['Café Cacau','Doces e café']]],
+    ['Grupo Lenha',2,[['Lenha Churrasco','Churrasco']]],
+    ['Grupo Massa Fina',2,[['Massa Fina','Italiana'],['Nonna Massa','Italiana']]],
+    ['Grupo Tropical',3,[['Açaí Tropical','Açaí']]],
+    ['Grupo Dragão',3,[['Dragão Wok','Chinesa']]],
+    ['Grupo Taco Loco',3,[['Taco Loco','Mexicana']]],
+    ['Grupo Pão Dourado',3,[['Pão Dourado','Padaria']]],
+    ['Grupo Frango Real',4,[['Frango Real','Frango']]],
+    ['Grupo Esquina',4,[['Esquina Lanches','Lanches'],['Esquina Pastel','Lanches']]],
+    ['Grupo Vila',4,[['Vila Marmitas','Brasileira']]]
+  ];
+  const sizeT={1:[180,320],2:[90,170],3:[50,110],4:[25,60]};
+  const taskW=[.30,.06,.08,.05,.22,.06,.04,.24,.08]; // chance de cada task ser a que falta (menu, storefront e bank mais comuns)
+  const ref=new Date(2026,10,16), shops=[];
+  groups.forEach(([g,tier,brands],gi)=>{
+    const [bd,mi]=bds[gi%bds.length];
+    const groupPend = g==='Grupo Massa Fina'?.48 : g==='Grupo Taco Loco'?.42 : R(.15,.30); // grupos com mais trava (história do dummy)
+    brands.forEach(([b,cul])=>{
+      const n=Math.round(R(...sizeT[tier])), bcs=cities.filter((c,i)=>i<2||rnd()<.5), cnt={};
+      const noPic = rnd()<.25 ? R(.75,.9) : R(.93,1);
+      for(let i=0;i<n;i++){
+        const [city,,cos]=bcs[Math.floor(rnd()*bcs.length)]; cnt[city]=(cnt[city]||0)+1;
+        const pend = rnd()<groupPend;
+        let days = pend ? Math.round(wpick([[R(0,7),35],[R(8,15),22],[R(16,30),18],[R(31,60),15],[R(61,180),10]])) : Math.round(R(20,600));
+        const sd=new Date(ref); sd.setDate(ref.getDate()-days);
+        let tasks=Array(9).fill(1);
+        if(rnd()<.02) tasks=Array(9).fill(null);           // sem dado de tasks ("–" na visão atual)
+        else if(pend){
+          if(rnd()>.16){ const k=1+(rnd()<.35?1:0)+(rnd()<.1?1:0); for(let j=0;j<k;j++){tasks[wpick(taskW.map((w,ix)=>[ix,w]))]=0} }
+          // ~16% das pendentes ficam com todas as tasks OK (trava fora das tasks)
+        }
+        const rtbo = pend?0:1;
+        const online = rtbo ? (rnd()<.93?1:0) : 0;
+        const items=Math.round(R(25,140)), pic=Math.round(items*Math.min(1,noPic*R(.97,1.03)));
+        shops.push({shop_id:'5764608'+String(Math.floor(rnd()*1e12)).padStart(12,'0'),
+          shop_name:`${b} - ${city.split(' ').map(w=>w[0]+w.slice(1).toLowerCase()).join(' ')} ${String(cnt[city]).padStart(2,'0')}`,
+          group_name:g, brand_name:b, tier, city_name:city, county_name:`${city} - ${cos[Math.floor(rnd()*cos.length)]}`,
+          manager:managers[mi], bd, culinary:cul, rtbo, online, signed_date:ymd(sd), tasks, items, pic_items:pic});
+      }
+    });
+  });
+  return {meta:{is_dummy:true, data_until:'2026-11-16', updated_at:'2026-11-17T06:00:00', tasks:TASKS.map(t=>t.id)}, shops};
+}
+
+const DATA = window.DASH_DATA || generateDummyData();
+const META = DATA.meta;
+
+/* =====================================================================
+   2. PRÉ-CÁLCULO POR LOJA E AGREGAÇÃO (sempre por somas)
+   ===================================================================== */
+const REF = (s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)})(META.data_until);
+DATA.shops.forEach(s=>{
+  const [y,m,d]=s.signed_date.split('-').map(Number);
+  s._days = Math.max(0,Math.round((REF-new Date(y,m-1,d))/864e5));
+  s._pend = s.rtbo?0:1;
+  s._old  = s._pend && s._days>LIMITS.aging ? 1:0;
+  s._noData = s.tasks.every(v=>v==null)?1:0;
+  s._allOk = s._pend && !s._noData && s.tasks.every(v=>v===1) ? 1:0;
+  s._closed = s.rtbo && !s.online ? 1:0;
+  s._missing = TASKS.filter((t,i)=>s.tasks[i]===0).map(t=>t.label);
+});
+function agg(list){
+  const a={n:list.length,rtbo:0,pend:0,old:0,closed:0,online:0,allOk:0,noData:0,items:0,pic:0,
+    tDone:Array(9).fill(0),tData:Array(9).fill(0),tPend:Array(9).fill(0),pendNoData:0};
+  for(const s of list){
+    a.rtbo+=s.rtbo; a.pend+=s._pend; a.old+=s._old; a.closed+=s._closed; a.online+=s.online; a.allOk+=s._allOk; a.noData+=s._noData;
+    if(s._pend&&s._noData) a.pendNoData++;
+    a.items+=s.items||0; a.pic+=s.pic_items||0;
+    for(let i=0;i<9;i++){const v=s.tasks[i]; if(v!=null){a.tData[i]++; if(v===1)a.tDone[i]++; else if(s._pend)a.tPend[i]++}}
+  }
+  a.pctRtbo = a.n? a.rtbo/a.n : NaN;
+  a.picPct  = a.items? a.pic/a.items : NaN;
+  a.tPct    = a.tDone.map((d,i)=>a.tData[i]? d/a.tData[i] : NaN);
+  return a;
+}
+
+/* =====================================================================
+   3. FORMATAÇÃO
+   ===================================================================== */
+const nf0=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+const fInt=n=>isFinite(n)?nf0.format(Math.round(n)):'–';
+const fPct=(x,d=1)=>isFinite(x)?(x*100).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%':'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cityNice=c=>String(c).toLowerCase().replace(/(^|\s|-)\S/g,m=>m.toUpperCase());
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+const dLbl=s=>{const [y,m,d]=s.slice(0,10).split('-').map(Number);const x=new Date(y,m-1,d);return `${WD[x.getDay()]} ${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}`};
+function lvl(x,lim){if(!isFinite(x))return '';return x>=lim.ok?'':x>=lim.warn?'warn':'crit'}
+const stIcon=s=>s==='crit'?'<span class="st crit" title="Crítico">▼</span>':s==='warn'?'<span class="st warn" title="Atenção">!</span>':'';
+function meter(x,lim){const l=lvl(x,lim);return `<span class="meter ${l}">${fPct(x)}<span class="bar"><span style="width:${isFinite(x)?x*100:0}%"></span></span></span>`}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+
+/* =====================================================================
+   4. TOOLTIP
+   ===================================================================== */
+const tt=document.getElementById('tt');
+function showTip(html,x,y){tt.innerHTML=html;tt.style.opacity=1;const r=tt.getBoundingClientRect();let L=x+14,T=y+14;
+  if(L+r.width>innerWidth-8)L=x-r.width-14;if(T+r.height>innerHeight-8)T=y-r.height-14;tt.style.left=Math.max(8,L)+'px';tt.style.top=Math.max(8,T)+'px'}
+function hideTip(){tt.style.opacity=0}
+document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(!el)return;const mv=ev=>showTip(esc(el.dataset.tip),ev.clientX,ev.clientY);mv(e);
+  el.addEventListener('mousemove',mv);el.addEventListener('mouseleave',()=>{hideTip();el.removeEventListener('mousemove',mv)},{once:true})});
+
+/* =====================================================================
+   5. FILTROS (os mesmos da aba RTBO atual)
+   ===================================================================== */
+const FILTERS=[
+  {key:'group_name',label:'Grupo'},{key:'brand_name',label:'Marca'},{key:'tier',label:'Tier',fmt:v=>'Tier '+v},
+  {key:'city_name',label:'Cidade',fmt:cityNice},{key:'county_name',label:'County',fmt:cityNice},
+  {key:'manager',label:'Gerência'},{key:'bd',label:'BD'},{key:'culinary',label:'Culinária'}
+];
+const state={f:{},q:'',expanded:new Set(),sort:{key:'pend',dir:-1},onlyPend:true,csort:{key:'manager',dir:1}};
+function applyFilters(except){
+  const q=state.q.trim().toLowerCase();
+  return DATA.shops.filter(s=>FILTERS.every(f=>f.key===except||state.f[f.key]==null||String(s[f.key])===state.f[f.key])&&(!q||String(s.shop_id).includes(q)||s.shop_name.toLowerCase().includes(q)));
+}
+function renderFilters(){
+  const host=document.getElementById('filters');
+  let html=FILTERS.map(f=>{
+    const vals=[...new Set(applyFilters(f.key).map(s=>String(s[f.key])))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
+    const cur=state.f[f.key]; if(cur!=null&&!vals.includes(cur)) vals.unshift(cur);
+    return `<label>${f.label}<select data-k="${f.key}" class="${cur!=null?'on':''}"><option value="">Todos</option>${vals.map(v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(f.fmt?f.fmt(v):v)}</option>`).join('')}</select></label>`;
+  }).join('');
+  html+=`<label>Shop ID ou nome<input id="q" class="${state.q?'on':''}" placeholder="Buscar…" value="${esc(state.q)}"></label>`;
+  const act=FILTERS.filter(f=>state.f[f.key]!=null);
+  html+=`<div class="meta"><span>${act.length||state.q?'Filtros ativos:':'Todas as lojas signed'}</span>
+    ${act.map(f=>`<span class="chipf">${f.label}: ${esc(f.fmt?f.fmt(state.f[f.key]):state.f[f.key])}<button data-rm="${f.key}" aria-label="Remover">✕</button></span>`).join('')}
+    ${state.q?`<span class="chipf">Busca: ${esc(state.q)}<button data-rm="_q" aria-label="Remover">✕</button></span>`:''}
+    <span style="margin-left:auto" id="scope"></span><button class="linkbtn" id="clearF" ${act.length||state.q?'':'disabled'}>Limpar filtros</button></div>`;
+  host.innerHTML=html;
+  host.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{state.f[s.dataset.k]=s.value===''?null:s.value;renderAll()});
+  host.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(b.dataset.rm==='_q')state.q='';else state.f[b.dataset.rm]=null;renderAll()});
+  const q=document.getElementById('q');let t;
+  q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{state.q=q.value;renderAll();const n=document.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
+  document.getElementById('clearF').onclick=()=>{state.f={};state.q='';renderAll()};
+}
+
+/* =====================================================================
+   6. GRÁFICO DE BARRAS HORIZONTAIS (SVG)
+   items: [{label, value, color, valueLabel, tip}]
+   ===================================================================== */
+function hbars(host,items,{labelW=150,rightW=120}={}){
+  const W=Math.max(300,host.clientWidth), rowH=30, bh=18, H=items.length*rowH+4, max=Math.max(...items.map(i=>i.value),1);
+  const x=v=>labelW+v/max*(W-labelW-rightW);
+  let g=`<line x1="${labelW}" x2="${labelW}" y1="0" y2="${H}" stroke="${css('--axis')}"/>`;
+  items.forEach((it,k)=>{
+    const y0=2+k*rowH+(rowH-bh)/2, x1=x(it.value), r=Math.min(4,(x1-labelW)/2);
+    g+=`<text x="${labelW-10}" y="${y0+bh/2+4}" text-anchor="end" font-size="12" fill="${it.labelColor||css('--ink-2')}" font-weight="${it.bold?700:400}">${esc(it.label)}</text>`;
+    if(x1-labelW>.5) g+=`<path d="M${labelW} ${y0} H${x1-r} Q${x1} ${y0} ${x1} ${y0+r} V${y0+bh-r} Q${x1} ${y0+bh} ${x1-r} ${y0+bh} H${labelW} Z" fill="${it.color||css('--line')}"/>`;
+    g+=`<text x="${x1+8}" y="${y0+bh/2+4}" font-size="12" font-weight="700" fill="${css('--ink')}" style="font-variant-numeric:tabular-nums">${it.valueLabel}</text>`;
+    g+=`<rect data-k="${k}" x="0" y="${2+k*rowH}" width="${W}" height="${rowH}" fill="transparent"/>`;
+  });
+  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">${g}</svg>`;
+  host.querySelectorAll('rect[data-k]').forEach(r=>{r.addEventListener('mousemove',e=>showTip(items[+r.dataset.k].tip,e.clientX,e.clientY));r.addEventListener('mouseleave',hideTip)});
+}
+
+/* =====================================================================
+   7. VISÕES
+   ===================================================================== */
+let CUR=[],A={};
+function groupBy(list,key){const m=new Map();list.forEach(s=>{const k=s[key];if(!m.has(k))m.set(k,[]);m.get(k).push(s)});return m}
+
+function renderHeader(){
+  document.getElementById('dummyBadge').hidden=!META.is_dummy;
+  document.getElementById('updateInfo').innerHTML=`Dados até <b>${dLbl(META.data_until)}</b> · atualizado ${META.updated_at.slice(8,10)}/${META.updated_at.slice(5,7)} ${META.updated_at.slice(11,16)}`;
+  document.getElementById('notice').innerHTML=`<span>Base <b>KA Controle Interno</b> · fotografia do último dia (<b>${dLbl(META.data_until)}</b>) · só lojas signed.</span><span>Os números de Signed podem diferir de outras abas do Data E: aqui é sempre o último dia, sem filtro de período.</span>`;
+}
+
+function tile({label,tip,value,sub='',sub2='',cls=''}){return `<div class="tile ${cls}"><div class="lbl">${esc(label)} <i class="info" data-tip="${esc(tip)}">i</i></div><div class="val">${value}</div><div class="sub">${sub}</div>${sub2?`<div class="sub">${sub2}</div>`:''}</div>`}
+function renderTiles(){
+  const a=A, l=lvl(a.pctRtbo,LIMITS.rtbo), lp=lvl(a.picPct,LIMITS.pic);
+  document.getElementById('tiles').innerHTML=[
+    tile({label:'Lojas signed',tip:DEFS.signed,value:fInt(a.n),sub:'base desta aba'}),
+    tile({label:'Lojas RTBO',tip:DEFS.rtbo,value:fInt(a.rtbo),sub:`${fInt(a.online)} online no último dia`}),
+    tile({label:'% RTBO vs signed',tip:DEFS.pct,value:fPct(a.pctRtbo)+stIcon(l),sub:'meta de cor provisória: ≥ 85%'}),
+    tile({label:'Pendentes (sem RTBO)',tip:DEFS.pend,value:fInt(a.pend),cls:a.pend?'alert':'',sub:`${fPct(a.n?a.pend/a.n:NaN)} das signed`,sub2:`${fInt(a.allOk)} com todas as tasks OK`}),
+    tile({label:`Pendentes há +${LIMITS.aging} dias`,tip:DEFS.old,value:fInt(a.old),cls:a.old?'alert':'',sub:`${fPct(a.pend?a.old/a.pend:NaN,0)} das pendentes`}),
+    tile({label:'Prontas e não abriram',tip:DEFS.closed,value:fInt(a.closed),sub:`${fPct(a.rtbo?a.closed/a.rtbo:NaN)} das RTBO`}),
+    tile({label:'Pic coverage',tip:DEFS.pic,value:fPct(a.picPct)+stIcon(lp),sub:`${fInt(a.pic)} de ${fInt(a.items)} itens com foto`})
+  ].join('');
+}
+
+function renderTaskChart(){
+  const a=A;
+  document.getElementById('taskSub').innerHTML=`<b>${fInt(a.pend)}</b> lojas sem RTBO · barras = lojas com a task em aberto`;
+  const items=TASKS.map((t,i)=>({label:t.label,value:a.tPend[i],valueLabel:`${fInt(a.tPend[i])} <tspan fill="${css('--muted')}" font-weight="400">· ${fPct(a.tPct[i])} ok</tspan>`,
+      tip:`<div class="tt-h">${t.label}</div><div class="row"><span>Pendentes sem esta task</span><span>${fInt(a.tPend[i])}</span></div><div class="row"><span>% signed com a task OK</span><span>${fPct(a.tPct[i])}</span></div><div class="row mut"><span>Campo</span><span>${t.field}</span></div>`}))
+    .sort((p,q)=>q.value-p.value);
+  items.push({label:'Todas as tasks OK',value:a.allOk,color:css('--warn'),bold:true,valueLabel:`${fInt(a.allOk)} <tspan fill="${css('--muted')}" font-weight="400">· trava fora das tasks</tspan>`,
+    tip:`<div class="tt-h">Sem RTBO com as 9 tasks OK</div><div class="row"><span>Lojas</span><span>${fInt(a.allOk)}</span></div><div class="mut" style="margin-top:4px">${DEFS.allok}</div>`});
+  if(a.pendNoData) items.push({label:'Sem dado de tasks',value:a.pendNoData,color:css('--cmp'),valueLabel:fInt(a.pendNoData),tip:`<div class="tt-h">Sem dado</div><div class="row"><span>Lojas pendentes sem nenhuma task preenchida</span><span>${fInt(a.pendNoData)}</span></div>`});
+  hbars(document.getElementById('taskChart'),items,{labelW:140,rightW:170});
+  document.getElementById('taskFoot').innerHTML=`% ok = lojas signed com a task concluída (mesma métrica dos cards do Data E). Os cards mostram ~99% porque quase todas as signed já fizeram cada task; o que trava são poucas tasks em lojas específicas, e ${fInt(a.allOk)} lojas não têm task em aberto.`;
+}
+
+function renderAging(){
+  const B=[['0–7 dias',0,7],['8–15 dias',8,15],['16–30 dias',16,30],['31–60 dias',31,60],['61–90 dias',61,90],['+90 dias',91,1e9]];
+  const pend=CUR.filter(s=>s._pend);
+  const items=B.map(([l,lo,hi])=>{const n=pend.filter(s=>s._days>=lo&&s._days<=hi).length;
+    return {label:l,value:n,color:lo>LIMITS.aging?css('--crit'):css('--line'),valueLabel:`${fInt(n)} <tspan fill="${css('--muted')}" font-weight="400">· ${fPct(pend.length?n/pend.length:NaN,0)}</tspan>`,
+      tip:`<div class="tt-h">${l} desde a assinatura</div><div class="row"><span>Lojas pendentes</span><span>${fInt(n)}</span></div>`}});
+  hbars(document.getElementById('agingChart'),items,{labelW:100,rightW:110});
+}
+
+const COLS=[
+  {key:'name',label:'Grupo / Marca / Loja'},{key:'n',label:'Signed'},{key:'rtbo',label:'RTBO'},{key:'pctRtbo',label:'% RTBO'},
+  {key:'pend',label:'Pendentes'},{key:'old',label:`+${LIMITS.aging} dias`},
+  ...TASKS.map((t,i)=>({key:'t'+i,label:t.label,task:i})),
+  {key:'picPct',label:'Pic cov.'}
+];
+function sortVal(r,k){if(k==='name')return r.name;const a=r.a;if(k.startsWith('t')&&k!=='tier'){const v=a.tPct[+k.slice(1)];return isFinite(v)?v:-1}const v=a[k];return isFinite(v)?v:-1e18}
+function sorter(p,q){const {key,dir}=state.sort,x=sortVal(p,key),y=sortVal(q,key);return (typeof x==='string'?x.localeCompare(y,'pt-BR'):x-y)*dir}
+function cells(r){
+  const a=r.a, s=r.shop;
+  return COLS.slice(1).map(c=>{
+    if(c.task!=null){
+      if(s){const v=s.tasks[c.task];return `<td class="task">${v===1?'<span class="ok" title="Concluída">✓</span>':v===0?'<span class="no" title="Pendente">✕</span>':'<span class="na" title="Sem dado">–</span>'}</td>`}
+      const v=a.tPct[c.task], l=lvl(v,LIMITS.task); return `<td class="task ${l?'c-'+l:''}">${fPct(v)}</td>`;
+    }
+    if(s){
+      if(c.key==='n') return `<td class="small">${s._days} dias</td>`;
+      if(c.key==='rtbo') return `<td>${s.rtbo?'<span class="chip on">✓ RTBO</span>':'<span class="chip off">✕ Pendente</span>'}</td>`;
+      if(c.key==='pctRtbo') return `<td>${s.rtbo?(s.online?'<span class="small">online</span>':'<span class="chip na">não abriu</span>'):''}</td>`;
+      if(c.key==='pend'||c.key==='old') return `<td>${c.key==='old'&&s._old?'<span class="cell-alert">sim</span>':''}</td>`;
+      if(c.key==='picPct') return `<td>${fPct(s.items?s.pic_items/s.items:NaN,0)}</td>`;
+    }
+    if(c.key==='pctRtbo') return `<td>${meter(a.pctRtbo,LIMITS.rtbo)}</td>`;
+    if(c.key==='picPct'){const l=lvl(a.picPct,LIMITS.pic);return `<td class="${l?'c-'+l:''}">${fPct(a.picPct)}</td>`}
+    if(c.key==='pend'||c.key==='old') return `<td class="${a[c.key]?'cell-alert':''}">${fInt(a[c.key])}</td>`;
+    return `<td>${fInt(a[c.key])}</td>`;
+  }).join('');
+}
+function renderMainTable(){
+  const host=document.getElementById('mainTable');
+  const keep=l=>!state.onlyPend||l.some(s=>s._pend);
+  const groups=[...groupBy(CUR,'group_name')].filter(([,l])=>keep(l)).map(([g,l])=>({id:'g:'+g,name:g,a:agg(l),list:l,tier:l[0].tier})).sort(sorter);
+  if(!groups.length){host.innerHTML='<div class="empty">Nenhuma loja pendente no filtro atual. Desmarque "Só com pendência" para ver todas.</div>';return}
+  let html='';
+  groups.forEach(g=>{
+    const go=state.expanded.has(g.id);
+    html+=`<tr class="lvl0 clickable" data-id="${esc(g.id)}"><td class="nm"><span class="tog ${go?'open':''}">▶</span>${esc(g.name)}<small>Tier ${g.tier} · ${esc(g.list[0].manager)} · ${esc(g.list[0].bd)}</small></td>${cells(g)}</tr>`;
+    if(!go) return;
+    [...groupBy(g.list,'brand_name')].filter(([,l])=>keep(l)).map(([b,l])=>({id:'b:'+g.name+'|'+b,name:b,a:agg(l),list:l})).sort(sorter).forEach(b=>{
+      const bo=state.expanded.has(b.id);
+      html+=`<tr class="lvl1 clickable" data-id="${esc(b.id)}"><td class="nm"><span class="tog ${bo?'open':''}">▶</span>${esc(b.name)}<small>${esc(b.list[0].culinary)}</small></td>${cells(b)}</tr>`;
+      if(!bo) return;
+      b.list.filter(s=>!state.onlyPend||s._pend).map(s=>({name:s.shop_name,a:agg([s]),shop:s})).sort((p,q)=>(q.shop._pend-p.shop._pend)||(q.shop._days-p.shop._days)).forEach(r=>{
+        html+=`<tr class="lvl2"><td class="nm">${esc(r.shop.shop_name)}<small>ID ${esc(r.shop.shop_id)} · ${esc(cityNice(r.shop.county_name))}</small></td>${cells(r)}</tr>`;
+      });
+    });
+  });
+  host.innerHTML=`<table class="t"><thead><tr>${COLS.map(c=>`<th class="sortable ${c.task!=null?'task':''}" data-k="${c.key}">${esc(c.label)}${state.sort.key===c.key?(state.sort.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead>
+    <tbody><tr class="total"><td>Total (filtro atual)</td>${cells({a:A})}</tr>${html}</tbody></table>`;
+  host.querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>{const id=tr.dataset.id;state.expanded.has(id)?state.expanded.delete(id):state.expanded.add(id);renderMainTable()});
+  host.querySelectorAll('th.sortable').forEach(th=>th.onclick=()=>{const k=th.dataset.k;state.sort=state.sort.key===k?{key:k,dir:-state.sort.dir}:{key:k,dir:k==='name'?1:(k.startsWith('t')||k==='pctRtbo'||k==='picPct'?1:-1)};renderMainTable()});
+}
+
+const CCOLS=[{key:'manager',label:'Gerência'},{key:'bd',label:'BD'},{key:'group_name',label:'Grupo'},{key:'brand_name',label:'Marca'},{key:'shop_name',label:'Loja'},{key:'shop_id',label:'Shop ID'},{key:'city_name',label:'Cidade'}];
+function renderClosed(){
+  const list=CUR.filter(s=>s._closed), {key,dir}=state.csort;
+  list.sort((p,q)=>String(p[key]).localeCompare(String(q[key]),'pt-BR')*dir || p.shop_name.localeCompare(q.shop_name,'pt-BR'));
+  const cities=[...groupBy(list,'city_name')].map(([c,l])=>[c,l.length]).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('closedTitle').textContent=`${fInt(list.length)} lojas prontas que não abriram`;
+  document.getElementById('closedSub').innerHTML=cities.length?'Por cidade: '+cities.slice(0,8).map(([c,n])=>`<b>${esc(cityNice(c))}</b> ${n}`).join(' · ')+(cities.length>8?` · +${cities.length-8} cidades`:''):'Nenhuma no filtro atual';
+  const host=document.getElementById('closedTable');
+  if(!list.length){host.innerHTML='<div class="empty">Todas as lojas RTBO abriram no último dia.</div>';return}
+  host.innerHTML=`<table class="t"><thead><tr>${CCOLS.map(c=>`<th class="sortable" data-k="${c.key}" style="text-align:left">${c.label}${key===c.key?(dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>
+    ${list.map(s=>`<tr>${CCOLS.map(c=>`<td style="text-align:left">${esc(c.key==='city_name'?cityNice(s[c.key]):s[c.key])}</td>`).join('')}</tr>`).join('')}
+    <tr class="total"><td>Total</td><td colspan="${CCOLS.length-1}" style="text-align:left">${fInt(list.length)} lojas</td></tr></tbody></table>`;
+  host.querySelectorAll('th.sortable').forEach(th=>th.onclick=()=>{const k=th.dataset.k;state.csort=state.csort.key===k?{key:k,dir:-state.csort.dir}:{key:k,dir:1};renderClosed()});
+}
+
+function renderInsights(){
+  const a=A, L=[];
+  L.push({bad:a.pend>0,t:`<b>${fInt(a.pend)} lojas assinadas ainda sem RTBO</b> (${fPct(a.n?a.pend/a.n:NaN)} das signed).`});
+  const top=TASKS.map((t,i)=>({t,n:a.tPend[i]})).sort((p,q)=>q.n-p.n)[0];
+  if(top&&top.n) L.push({bad:true,t:`<b>${top.t.label}</b> é a task que mais trava: ${fInt(top.n)} lojas pendentes sem ela. ${fInt(a.allOk)} pendentes já têm todas as tasks OK.`});
+  if(!state.f.group_name){const g=[...groupBy(CUR,'group_name')].map(([g,l])=>({g,a:agg(l)})).filter(x=>x.a.n>=30).sort((p,q)=>q.a.pend/q.a.n-p.a.pend/p.a.n)[0];
+    if(g) L.push({bad:true,t:`<b>${esc(g.g)}</b> tem a maior proporção de pendentes: ${fInt(g.a.pend)} de ${fInt(g.a.n)} (${fPct(g.a.pend/g.a.n,0)}).`});}
+  L.push({bad:a.old>0,t:`<b>${fInt(a.old)} lojas pendentes há mais de ${LIMITS.aging} dias</b>; ${fInt(a.closed)} lojas prontas não abriram no último dia.`});
+  document.getElementById('insights').innerHTML=`<div class="hd"><small>Destaques</small><strong>RTBO · ${dLbl(META.data_until)}</strong><span style="font-size:11.5px;color:#a9a9a4">gerados automaticamente</span></div>
+    <ul>${L.slice(0,4).map(i=>`<li><span class="ic ${i.bad?'bad':''}">${i.bad?'▼':'▲'}</span><span>${i.t}</span></li>`).join('')}</ul>`;
+}
+
+/* Exportação CSV (padrão Excel pt-BR: separador ";" e BOM UTF-8) */
+// Shop ID tem 19 dígitos: sem isso o Excel converte para notação científica e perde os últimos dígitos
+const xlText=v=>`="${v}"`;
+function downloadCSV(name,header,rows){
+  const q=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const csv='﻿'+[header,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+document.getElementById('csvPend').onclick=()=>{
+  const l=CUR.filter(s=>s._pend).sort((p,q)=>q._days-p._days);
+  downloadCSV(`rtbo_pendentes_${META.data_until}.csv`,['Gerência','BD','Grupo','Marca','Loja','Shop ID','Cidade','County','Dias desde assinatura','Tasks pendentes'],
+    l.map(s=>[s.manager,s.bd,s.group_name,s.brand_name,s.shop_name,xlText(s.shop_id),s.city_name,s.county_name,s._days,s._noData?'sem dado':(s._missing.join(', ')||'todas OK (trava fora das tasks)')]));
+};
+document.getElementById('csvClosed').onclick=()=>{
+  const l=CUR.filter(s=>s._closed);
+  downloadCSV(`rtbo_prontas_nao_abriram_${META.data_until}.csv`,CCOLS.map(c=>c.label),l.map(s=>CCOLS.map(c=>c.key==='shop_id'?xlText(s.shop_id):s[c.key])));
+};
+
+function renderDefs(){
+  const items=[
+    ['Base','KA Controle Interno, último dia disponível, só lojas com is_didi_sign = 1.'],
+    ['Signed',DEFS.signed],['RTBO',DEFS.rtbo],['% RTBO vs signed',DEFS.pct],['Pendentes',DEFS.pend],[`Pendentes há +${LIMITS.aging} dias`,DEFS.old],
+    ['Prontas e não abriram',DEFS.closed],['Pic coverage',DEFS.pic],['% de cada task',DEFS.task],['Todas as tasks OK, sem RTBO',DEFS.allok],
+    ['Campos das tasks',TASKS.map(t=>`${t.label} = ${t.field}`).join(' · ')+'. Avatar e Dine In: mapeamento a confirmar.'],
+    ['Limites de cor (provisórios)',`% RTBO: ≥ 85% ok, 70–85% atenção · tasks: ≥ 98% ok, 95–98% atenção · pic coverage: ≥ 95% ok, 90–95% atenção.`],
+    ['O que mudou','Grupo, marca e loja numa tabela só (antes eram duas tabelas e o pic coverage separado). A lista de lojas que não abriram deixou de ser pivotada por cidade (dezenas de colunas) e o total deixou de aparecer como texto ("twenty three").']
+  ];
+  document.getElementById('defs').innerHTML=items.map(([t,d])=>`<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('');
+}
+
+function renderCharts(){renderTaskChart();renderAging()}
+function renderAll(){
+  CUR=applyFilters(); A=agg(CUR);
+  renderFilters(); document.getElementById('scope').innerHTML=`<b>${fInt(CUR.length)}</b> lojas signed`;
+  renderInsights(); renderTiles(); renderCharts(); renderMainTable(); renderClosed();
+}
+
+/* Tema */
+const themeBtn=document.getElementById('themeBtn'),THEMES=['auto','light','dark'];let ti=0;
+try{const t=localStorage.getItem('ka-theme');if(t&&THEMES.includes(t))ti=THEMES.indexOf(t)}catch(e){}
+function applyTheme(){const t=THEMES[ti];if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
+  themeBtn.textContent='Tema: '+({auto:'auto',light:'claro',dark:'escuro'})[t];try{localStorage.setItem('ka-theme',t)}catch(e){}}
+themeBtn.onclick=()=>{ti=(ti+1)%3;applyTheme();renderCharts()};
+applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderCharts);
+document.getElementById('onlyPend').onchange=e=>{state.onlyPend=e.target.checked;renderMainTable()};
+document.getElementById('expandAll').onclick=()=>{CUR.forEach(s=>{state.expanded.add('g:'+s.group_name);state.expanded.add('b:'+s.group_name+'|'+s.brand_name)});renderMainTable()};
+document.getElementById('collapseAll').onclick=()=>{state.expanded.clear();renderMainTable()};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(renderCharts,120)});
+
+renderHeader(); renderDefs(); renderAll();
+</script>
+</body>
+</html>
