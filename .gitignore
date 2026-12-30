@@ -1,0 +1,61 @@
+# Python-generated files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build outputs
+dist/
+build/
+out/
+pipeline_ka/output/
+pipeline_ka/benchmark_work/
+pipeline_ka/reports/ka_capacity_*/
+pipeline_ka/vercel_pilot/dist/
+pipeline_ka/vercel_pilot/*.zip
+*.zip
+
+# Vercel and Node local state
+.vercel/
+**/.vercel/
+**/.npm-cache/
+**/.vercel-cache/
+**/.vercel-config/
+**/.vercel-data/
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Secrets and local environment files
+.env
+.env.*
+.env*.local
+!.env.example
+*credentials*
+*token*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Real data extracts must never enter source control
+*.parquet
+*.orc
+*.avro
+*.csv
+*.tsv
+*.xlsx
+*.xls
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*.tmp
+*.log

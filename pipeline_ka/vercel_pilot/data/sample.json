@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "data_classification": "SYNTHETIC",
+    "contains_company_data": false,
+    "generated_at": "2026-12-30T00:00:00Z",
+    "description": "Invented records for security and performance testing only"
+  },
+  "shops": [
+    {
+      "shop_id": "SYN-000001",
+      "shop_name": "Synthetic Kitchen 01",
+      "city": "Test City A",
+      "brand": "Synthetic Brand Alpha",
+      "orders": 142,
+      "gmv": 6389.4
+    },
+    {
+      "shop_id": "SYN-000002",
+      "shop_name": "Synthetic Kitchen 02",
+      "city": "Test City B",
+      "brand": "Synthetic Brand Beta",
+      "orders": 97,
+      "gmv": 4012.75
+    }
+  ]
+}
